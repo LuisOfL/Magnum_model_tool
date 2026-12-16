@@ -11,7 +11,7 @@ Contiene la interfaz web del auditor, el backend de inferencia y lanzadores alte
   - Cargar nuevas plantillas de referencia (esquemáticas por OCR o fotos reales con YOLO) y exportar tablas a CSV.
 - `backend/`: servidor FastAPI con todos los modelos y utilidades (ver [backend/README.md](backend/README.md)).
 - `app.py`: cliente de escritorio heredado construido con Flet.
-- `databricks_launcher.py` / `databricks_launcher.ipynb`: scripts auxiliares para levantar el servicio detrás del Driver Proxy de Databricks.
+- `databricks_launcher.py` / `databricks_launcher_nb.ipynb`: scripts auxiliares para levantar el servicio detrás del Driver Proxy de Databricks.
 
 ## Ejecución
 
