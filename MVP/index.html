@@ -3,214 +3,1996 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Freezer Audit - IA</title>
+    <title>Magnum Freezer Audit — Inspección de Inventario 3D</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-main: #0B0F19;
-            --bg-card: #1F2937;
-            --bg-appbar: #111827;
-            --border-color: #374151;
-            --text-main: #E5E7EB;
-            --text-muted: #9CA3AF;
-            --blue: #38BDF8;
-            --green: #34D399;
-            --amber: #F59E0B;
-            --red: #EF4444;
+            --bg-canvas: #F5F4F0;
+            --bg-surface: #FFFFFF;
+            --bg-subtle: #EFEDE7;
+            --bg-dark-media: #141311;
+
+            --border-hairline: #E3E0D8;
+            --border-strong: #CCC7BC;
+
+            --ink-primary: #181715;
+            --ink-secondary: #57534C;
+            --ink-muted: #8A847A;
+
+            /* Brand: Magnum Espresso & Warm Bronze */
+            --brand-espresso: #261B15;
+            --brand-bronze: #966B36;
+            --brand-bronze-soft: #F4EDE3;
+
+            /* Semantic (restrained, editorial) */
+            --status-ok: #1D6344;
+            --status-ok-bg: #EBF5F0;
+            --status-ok-border: #C5E2D4;
+
+            --status-warn: #9A5B13;
+            --status-warn-bg: #FDF4E7;
+            --status-warn-border: #F0D6B2;
+
+            --status-err: #9E2A2B;
+            --status-err-bg: #FCEEEE;
+            --status-err-border: #EBC4C4;
+
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+
+            --font-sans: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+            --shadow-subtle: 0 1px 2px rgba(24, 23, 21, 0.04);
+            --shadow-elevated: 0 10px 30px -12px rgba(24, 23, 21, 0.14);
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-        body { background-color: var(--bg-main); color: var(--text-main); padding-bottom: 50px; }
-        .appbar {
-            background-color: var(--bg-appbar);
-            padding: 16px 24px;
-            text-align: center;
-            border-bottom: 1px solid var(--border-color);
-            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.5);
-            margin-bottom: 25px;
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
         }
-        .appbar h1 { font-size: 20px; font-weight: 600; color: #fff; display: flex; align-items: center; justify-content: center; gap: 10px; }
-        .container { max-width: 1100px; margin: 0 auto; padding: 0 15px; display: flex; flex-direction: column; gap: 22px; align-items: center; }
-        
-        .input-group { width: 100%; }
-        .input-group label { display: block; font-size: 13px; color: var(--blue); margin-bottom: 6px; font-weight: 600; }
+
+        html {
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--bg-canvas);
+            color: var(--ink-primary);
+            line-height: 1.5;
+            min-height: 100vh;
+            padding-bottom: 72px;
+        }
+
+        /* Top Navigation */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-hairline);
+        }
+
+        .topbar-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 28px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-mark {
+            width: 30px;
+            height: 30px;
+            border-radius: 7px;
+            background: var(--brand-espresso);
+            color: #F4EDE3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            letter-spacing: -0.03em;
+            border: 1px solid rgba(150, 107, 54, 0.45);
+        }
+
+        .brand-text {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+        }
+
+        .brand-name {
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: -0.015em;
+            color: var(--ink-primary);
+        }
+
+        .brand-divider {
+            width: 1px;
+            height: 14px;
+            background: var(--border-strong);
+            align-self: center;
+        }
+
+        .brand-sub {
+            font-size: 13px;
+            color: var(--ink-muted);
+            font-weight: 400;
+        }
+
+        .topbar-meta {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 5px 11px;
+            border-radius: 999px;
+            border: 1px solid var(--border-hairline);
+            background: var(--bg-surface);
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--ink-secondary);
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--ink-muted);
+        }
+
+        .status-pill.online .status-dot {
+            background: var(--status-ok);
+            box-shadow: 0 0 0 3px rgba(29, 99, 68, 0.14);
+        }
+
+        .status-pill.offline .status-dot {
+            background: var(--status-err);
+        }
+
+        /* Main Layout */
+        .page {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 32px 28px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .page-header {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+
+        .eyebrow {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.09em;
+            color: var(--brand-bronze);
+            margin-bottom: 6px;
+        }
+
+        .page-title {
+            font-size: 26px;
+            font-weight: 600;
+            letter-spacing: -0.025em;
+            color: var(--ink-primary);
+            line-height: 1.2;
+        }
+
+        .page-desc {
+            font-size: 14px;
+            color: var(--ink-secondary);
+            margin-top: 6px;
+            max-width: 640px;
+        }
+
+        /* Control Panel (Series + Upload) */
+        .intake-grid {
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            gap: 18px;
+            align-items: stretch;
+        }
+
+        .panel {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-subtle);
+        }
+
+        .config-panel {
+            padding: 20px 22px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .field-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--ink-secondary);
+            margin-bottom: 8px;
+        }
+
+        .field-hint {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 400;
+            text-transform: none;
+            letter-spacing: 0;
+            color: var(--ink-muted);
+        }
+
         .input-serie {
-            width: 100%; padding: 14px 16px; background-color: var(--bg-card);
-            border: 1.5px solid var(--blue); border-radius: 10px; color: #fff; font-size: 15px; outline: none;
-            transition: border-color 0.2s;
+            width: 100%;
+            padding: 11px 13px;
+            background: var(--bg-canvas);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-md);
+            color: var(--ink-primary);
+            font-family: var(--font-mono);
+            font-size: 13.5px;
+            outline: none;
+            transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
         }
-        .input-serie:focus { border-color: var(--green); }
 
+        .input-serie::placeholder {
+            color: var(--ink-muted);
+            font-family: var(--font-sans);
+            font-size: 13px;
+        }
+
+        .input-serie:focus {
+            background: var(--bg-surface);
+            border-color: var(--brand-bronze);
+            box-shadow: 0 0 0 3px rgba(150, 107, 54, 0.12);
+        }
+
+        .preset-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .preset-chip {
+            appearance: none;
+            border: 1px solid var(--border-hairline);
+            background: var(--bg-canvas);
+            color: var(--ink-secondary);
+            font-family: var(--font-mono);
+            font-size: 11px;
+            padding: 4px 9px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .preset-chip:hover {
+            border-color: var(--border-strong);
+            color: var(--ink-primary);
+            background: var(--bg-subtle);
+        }
+
+        .preset-chip.active {
+            background: var(--brand-espresso);
+            border-color: var(--brand-espresso);
+            color: #F4EDE3;
+        }
+
+        .config-footer {
+            padding-top: 14px;
+            border-top: 1px solid var(--border-hairline);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 12px;
+            color: var(--ink-muted);
+        }
+
+        .btn-reanalyze {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--brand-espresso);
+            background: var(--brand-espresso);
+            color: #FFFFFF;
+            font-family: var(--font-sans);
+            font-size: 12.5px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: opacity 0.15s ease;
+        }
+
+        .btn-reanalyze:hover {
+            opacity: 0.9;
+        }
+
+        /* Upload Zone */
         .upload-zone {
-            width: 100%; height: 170px; background-color: var(--bg-card);
-            border: 2px dashed var(--border-color); border-radius: 15px;
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            cursor: pointer; transition: all 0.2s; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5);
+            padding: 24px 28px;
+            border: 1.5px dashed var(--border-strong);
+            border-radius: var(--radius-lg);
+            background: var(--bg-surface);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+            cursor: pointer;
+            transition: border-color 0.18s ease, background-color 0.18s ease;
         }
-        .upload-zone:hover { border-color: var(--blue); background-color: #263244; }
-        .upload-icon { font-size: 42px; color: var(--blue); margin-bottom: 8px; }
-        .upload-title { font-size: 17px; font-weight: 500; color: var(--text-main); }
-        .upload-sub { font-size: 13px; color: #6B7280; margin-top: 4px; }
 
-        .loading { display: none; align-items: center; gap: 12px; margin: 10px 0; color: var(--text-muted); }
-        .spinner {
-            width: 22px; height: 22px; border: 3px solid rgba(56, 189, 248, 0.2);
-            border-top-color: var(--blue); border-radius: 50%; animation: spin 0.8s linear infinite;
+        .upload-zone:hover,
+        .upload-zone.dragover {
+            border-color: var(--brand-bronze);
+            background: #FCFBF9;
         }
-        @keyframes spin { to { transform: rotate(360deg); } }
 
+        .upload-left {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .upload-icon-wrap {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: var(--brand-bronze-soft);
+            color: var(--brand-bronze);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .upload-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--ink-primary);
+            letter-spacing: -0.01em;
+        }
+
+        .upload-sub {
+            font-size: 13px;
+            color: var(--ink-secondary);
+            margin-top: 2px;
+        }
+
+        .upload-formats {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--ink-muted);
+            margin-top: 6px;
+        }
+
+        .upload-action-btn {
+            padding: 9px 16px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-strong);
+            background: var(--bg-surface);
+            color: var(--ink-primary);
+            font-size: 13px;
+            font-weight: 500;
+            white-space: nowrap;
+            transition: all 0.15s ease;
+        }
+
+        .upload-zone:hover .upload-action-btn {
+            border-color: var(--brand-espresso);
+            background: var(--brand-espresso);
+            color: #FFFFFF;
+        }
+
+        /* Progress Bar */
+        .loading-panel {
+            display: none;
+            padding: 18px 22px;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .loading-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .loading-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13.5px;
+            font-weight: 500;
+            color: var(--ink-primary);
+        }
+
+        .spinner-ring {
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--border-hairline);
+            border-top-color: var(--brand-bronze);
+            border-radius: 50%;
+            animation: spin 0.75s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-file {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--ink-muted);
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 3px;
+            background: var(--bg-subtle);
+            border-radius: 99px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar {
+            position: absolute;
+            top: 0;
+            left: -40%;
+            width: 40%;
+            height: 100%;
+            background: var(--brand-bronze);
+            border-radius: 99px;
+            animation: indeterminate 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+
+        @keyframes indeterminate {
+            0% { left: -40%; }
+            100% { left: 100%; }
+        }
+
+        .loading-stages {
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+            font-size: 12px;
+            color: var(--ink-muted);
+        }
+
+        /* Alert Banner */
         .alert {
-            display: none; width: 100%; padding: 15px; border-radius: 10px;
-            text-align: center; font-weight: 500; font-size: 15px;
+            display: none;
+            padding: 13px 18px;
+            border-radius: var(--radius-md);
+            font-size: 13.5px;
+            font-weight: 500;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
         }
-        .alert.success { background-color: #064E3B; border: 1px solid #059669; color: #6EE7B7; }
-        .alert.warning { background-color: #451A03; border: 1px solid #D97706; color: #FCD34D; }
-        .alert.error { background-color: #450A0A; border: 1px solid #DC2626; color: #FCA5A5; }
 
-        .media-row { display: none; width: 100%; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+        .alert-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .alert-meta {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            opacity: 0.85;
+        }
+
+        .alert.success {
+            background: var(--status-ok-bg);
+            border: 1px solid var(--status-ok-border);
+            color: var(--status-ok);
+        }
+
+        .alert.warning {
+            background: var(--status-warn-bg);
+            border: 1px solid var(--status-warn-border);
+            color: var(--status-warn);
+        }
+
+        .alert.error {
+            background: var(--status-err-bg);
+            border: 1px solid var(--status-err-border);
+            color: var(--status-err);
+        }
+
+        /* KPI Strip */
+        .kpi-strip {
+            display: none;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+        }
+
+        .kpi-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-md);
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .kpi-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--ink-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .kpi-value {
+            font-family: var(--font-mono);
+            font-size: 28px;
+            font-weight: 600;
+            letter-spacing: -0.03em;
+            color: var(--ink-primary);
+            font-variant-numeric: tabular-nums;
+            line-height: 1.15;
+        }
+
+        .kpi-value.accent-ok { color: var(--status-ok); }
+        .kpi-value.accent-warn { color: var(--status-err); }
+
+        .kpi-sub {
+            font-size: 12px;
+            color: var(--ink-secondary);
+        }
+
+        /* Visual Inspection Studio */
+        .studio-section {
+            display: none;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .section-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .section-heading {
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: -0.015em;
+            color: var(--ink-primary);
+        }
+
+        .section-caption {
+            font-size: 13px;
+            color: var(--ink-muted);
+            margin-top: 2px;
+        }
+
+        .segmented-control {
+            display: inline-flex;
+            background: var(--bg-subtle);
+            padding: 3px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-hairline);
+        }
+
+        .seg-btn {
+            appearance: none;
+            border: none;
+            background: transparent;
+            color: var(--ink-secondary);
+            font-family: var(--font-sans);
+            font-size: 12.5px;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .seg-btn.active {
+            background: var(--bg-surface);
+            color: var(--ink-primary);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+        }
+
+        .focus-tabs {
+            display: none;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .focus-tab {
+            appearance: none;
+            border: 1px solid var(--border-hairline);
+            background: var(--bg-surface);
+            color: var(--ink-secondary);
+            font-family: var(--font-sans);
+            font-size: 12.5px;
+            font-weight: 500;
+            padding: 7px 14px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .focus-tab.active {
+            background: var(--brand-espresso);
+            border-color: var(--brand-espresso);
+            color: #FFFFFF;
+        }
+
+        .media-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .media-grid.focus-mode {
+            grid-template-columns: 1fr;
+        }
+
+        .media-grid.focus-mode .media-card {
+            display: none;
+        }
+
+        .media-grid.focus-mode .media-card.focused {
+            display: flex;
+        }
+
+        .media-grid.focus-mode .media-box {
+            height: 520px;
+        }
+
         .media-card {
-            background-color: var(--bg-card); border: 1px solid var(--border-color);
-            border-radius: 15px; padding: 14px; text-align: center;
-            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.6);
+            background: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow-subtle);
         }
-        .media-card h3 { font-size: 15px; margin-bottom: 12px; }
-        .media-box { width: 100%; height: 260px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 10px; background: #090D16; }
-        .media-box img, .media-box video { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
 
-        .tables-card {
-            display: none; width: 100%; background-color: var(--bg-card);
-            border: 1px solid var(--border-color); border-radius: 15px; padding: 24px;
-            box-shadow: 0 15px 25px -5px rgba(0,0,0,0.7);
+        .media-card-header {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-hairline);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
         }
-        .section-title { font-size: 19px; font-weight: 600; margin-bottom: 6px; text-align: center; }
-        .section-sub { font-size: 13px; color: var(--text-muted); text-align: center; margin-bottom: 12px; }
-        .divider { height: 1px; background-color: var(--border-color); margin: 12px 0 16px 0; }
-        .table-wrap { max-height: 300px; overflow-y: auto; border-radius: 10px; border: 1px solid var(--border-color); }
-        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
-        th { background-color: #374151; color: var(--text-main); padding: 12px 15px; position: sticky; top: 0; }
-        td { padding: 10px 15px; border-bottom: 1px solid #2D3748; color: #D1D5DB; }
-        tr:hover td { background-color: rgba(255,255,255,0.03); }
-        .num { text-align: right; }
+
+        .media-card-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--ink-primary);
+        }
+
+        .layer-index {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--brand-bronze);
+            background: var(--brand-bronze-soft);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .media-expand-btn {
+            appearance: none;
+            border: none;
+            background: transparent;
+            color: var(--ink-muted);
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .media-expand-btn:hover {
+            color: var(--ink-primary);
+            background: var(--bg-subtle);
+        }
+
+        .media-box {
+            width: 100%;
+            height: 310px;
+            background: var(--bg-dark-media);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .media-box img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            cursor: zoom-in;
+            transition: transform 0.2s ease;
+        }
+
+        .media-box video {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .media-empty {
+            color: #7D7870;
+            font-size: 13px;
+            font-family: var(--font-mono);
+        }
+
+        /* Tables Section */
+        .tables-section {
+            display: none;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .table-panel {
+            padding: 22px 24px;
+        }
+
+        .table-header {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .table-tools {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .search-input {
+            padding: 7px 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-strong);
+            background: var(--bg-canvas);
+            color: var(--ink-primary);
+            font-family: var(--font-sans);
+            font-size: 13px;
+            width: 220px;
+            outline: none;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .search-input:focus {
+            background: var(--bg-surface);
+            border-color: var(--brand-bronze);
+        }
+
+        .btn-outline {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-strong);
+            background: var(--bg-surface);
+            color: var(--ink-primary);
+            font-family: var(--font-sans);
+            font-size: 12.5px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .btn-outline:hover {
+            border-color: var(--ink-primary);
+            background: var(--bg-canvas);
+        }
+
+        .table-wrap {
+            max-height: 380px;
+            overflow-y: auto;
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-md);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 13.5px;
+        }
+
+        thead th {
+            background: var(--bg-canvas);
+            color: var(--ink-secondary);
+            font-size: 11.5px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 11px 16px;
+            border-bottom: 1px solid var(--border-hairline);
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+
+        tbody td {
+            padding: 11px 16px;
+            border-bottom: 1px solid var(--border-hairline);
+            color: var(--ink-primary);
+            vertical-align: middle;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody tr:hover td {
+            background: #FAF9F6;
+        }
+
+        .num {
+            text-align: right;
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .mono {
+            font-family: var(--font-mono);
+            font-size: 12.5px;
+            color: var(--ink-secondary);
+        }
+
+        .sku-name {
+            font-weight: 500;
+            color: var(--ink-primary);
+        }
+
+        .stock-strong {
+            font-weight: 600;
+            color: var(--status-ok);
+        }
+
+        .missing-val {
+            color: var(--status-err);
+            font-weight: 500;
+        }
+
+        .missing-zero {
+            color: var(--ink-muted);
+        }
+
+        .conf-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 500;
+            background: var(--bg-subtle);
+            color: var(--ink-primary);
+        }
+
+        .share-bar-cell {
+            width: 160px;
+        }
+
+        .share-track {
+            width: 100%;
+            height: 6px;
+            background: var(--bg-subtle);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        .share-fill {
+            height: 100%;
+            background: var(--brand-bronze);
+            border-radius: 99px;
+        }
+
+        /* Planogram Reference Card */
+        .planogram-ref-panel {
+            padding: 18px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .planogram-ref-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .planogram-ref-body {
+            display: grid;
+            grid-template-columns: 1fr 260px;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .planogram-drop {
+            border: 1.5px dashed var(--border-strong);
+            border-radius: var(--radius-md);
+            padding: 14px 18px;
+            background: var(--bg-canvas);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            cursor: pointer;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .planogram-drop:hover,
+        .planogram-drop.dragover {
+            border-color: var(--brand-bronze);
+            background: #FCFBF9;
+        }
+
+        .ref-preview-box {
+            height: 132px;
+            border-radius: var(--radius-md);
+            background: var(--bg-dark-media);
+            border: 1px solid var(--border-hairline);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .ref-preview-box img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            cursor: zoom-in;
+        }
+
+        .family-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .family-chip {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            background: var(--brand-bronze-soft);
+            color: var(--brand-espresso);
+            border: 1px solid rgba(150, 107, 54, 0.25);
+        }
+
+        /* Planogram Compliance Results */
+        .planogram-results {
+            display: none;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .compliance-cards {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+        }
+
+        .compliance-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-md);
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            cursor: pointer;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .compliance-card.active-mode {
+            border-color: var(--brand-bronze);
+            box-shadow: 0 0 0 2px rgba(150, 107, 54, 0.14);
+        }
+
+        .compliance-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .compliance-pct {
+            font-family: var(--font-mono);
+            font-size: 30px;
+            font-weight: 600;
+            letter-spacing: -0.03em;
+            line-height: 1.1;
+        }
+
+        .compliance-breakdown {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--ink-secondary);
+        }
+
+        .planogram-compare-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            align-items: stretch;
+        }
+
+        .planogram-detail-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+            align-items: start;
+        }
+
+        .planogram-visual-box {
+            width: 100%;
+            height: 410px;
+            background: var(--bg-dark-media);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .planogram-visual-box img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            cursor: zoom-in;
+        }
+
+        .badge-estado {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11.5px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .badge-ok { background: var(--status-ok-bg); color: var(--status-ok); }
+        .badge-bad { background: var(--status-err-bg); color: var(--status-err); }
+        .badge-empty { background: var(--status-warn-bg); color: var(--status-warn); }
+
+        @media (max-width: 960px) {
+            .planogram-ref-body, .compliance-cards, .planogram-compare-grid, .planogram-detail-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Lightbox Modal */
+        .lightbox {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(18, 17, 15, 0.88);
+            backdrop-filter: blur(6px);
+            padding: 28px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+        }
+
+        .lightbox.open {
+            display: flex;
+        }
+
+        .lightbox-bar {
+            width: 100%;
+            max-width: 1120px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: #F5F4F0;
+        }
+
+        .lightbox-title {
+            font-size: 14px;
+            font-weight: 500;
+            letter-spacing: -0.01em;
+        }
+
+        .lightbox-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .lightbox-btn {
+            appearance: none;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.08);
+            color: #FFFFFF;
+            font-family: var(--font-sans);
+            font-size: 12.5px;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            text-decoration: none;
+            transition: background-color 0.15s ease;
+        }
+
+        .lightbox-btn:hover {
+            background: rgba(255, 255, 255, 0.16);
+        }
+
+        .lightbox-img {
+            max-width: 100%;
+            max-height: calc(100vh - 120px);
+            border-radius: var(--radius-md);
+            object-fit: contain;
+            box-shadow: var(--shadow-elevated);
+        }
+
+        /* Responsive */
+        @media (max-width: 960px) {
+            .intake-grid {
+                grid-template-columns: 1fr;
+            }
+            .kpi-strip {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .media-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .topbar-inner, .page {
+                padding-left: 16px;
+                padding-right: 16px;
+            }
+            .brand-divider, .brand-sub {
+                display: none;
+            }
+            .upload-zone {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .kpi-strip {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
 <body>
-    <div class="appbar">
-        <h1>🍦 Smart Freezer Audit - Detección, Segmentación y Profundidad</h1>
-    </div>
 
-    <div class="container">
-        <div class="input-group">
-            <label for="inputSerie">Número de Serie del Congelador</label>
-            <input type="text" id="inputSerie" class="input-serie" placeholder="Ej: SERIE_A001 o A001 (Dejar en blanco para DEFAULT)">
-        </div>
-
-        <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,.webp,.bmp,.mp4,.avi,.mov,.webm,.mkv" style="display: none;">
-        <div class="upload-zone" onclick="document.getElementById('fileInput').click()">
-            <div class="upload-icon">☁️</div>
-            <div class="upload-title">Haz clic aquí para subir una foto o video</div>
-            <div class="upload-sub">Soporta JPG, PNG, MP4, AVI, MOV</div>
-        </div>
-
-        <div id="loading" class="loading">
-            <div class="spinner"></div>
-            <span>Procesando imagen/video con los modelos de IA...</span>
-        </div>
-
-        <div id="alertBanner" class="alert"></div>
-
-        <div id="mediaRow" class="media-row">
-            <div class="media-card">
-                <h3 id="labelDet" style="color: var(--blue);">Detección (Boxes)</h3>
-                <div id="boxDet" class="media-box"></div>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">M</div>
+                <div class="brand-text">
+                    <span class="brand-name">Magnum Freezer Audit</span>
+                    <span class="brand-divider"></span>
+                    <span class="brand-sub">Inspección de Inventario 3D</span>
+                </div>
             </div>
-            <div class="media-card">
-                <h3 id="labelSeg" style="color: var(--green);">Segmentación (Polígonos)</h3>
-                <div id="boxSeg" class="media-box"></div>
-            </div>
-            <div class="media-card">
-                <h3 id="labelDepth" style="color: var(--amber);">Mapa de Profundidad (SKUs)</h3>
-                <div id="boxDepth" class="media-box"></div>
-            </div>
-            <div class="media-card">
-                <h3 id="labelPlano" style="color: #F43F5E;">Plano de Rejilla (Tapa 3D)</h3>
-                <div id="boxPlano" class="media-box"></div>
+            <div class="topbar-meta">
+                <div id="apiStatus" class="status-pill">
+                    <span class="status-dot"></span>
+                    <span id="apiStatusText">Verificando servicio</span>
+                </div>
             </div>
         </div>
+    </header>
 
-        <div id="tablesCard" class="tables-card">
-            <div class="section-title" style="color: var(--blue);">Resumen General de Inventario</div>
-            <div class="divider"></div>
-            <div class="table-wrap" style="margin-bottom: 28px;">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Producto Identificado</th>
-                            <th class="num">Detecciones YOLO</th>
-                            <th class="num">Stock Estimado Total</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tbodyResults"></tbody>
-                </table>
+    <main class="page">
+        <section class="page-header">
+            <div>
+                <div class="eyebrow">Auditoría de Punto de Venta</div>
+                <h1 class="page-title">Estimación volumétrica de stock en congeladores</h1>
+                <p class="page-desc">
+                    Combina detección de SKUs, segmentación estructural de rejillas y mapas de profundidad métrica para calcular unidades visibles y reposición requerida.
+                </p>
+            </div>
+        </section>
+
+        <!-- Intake Controls -->
+        <section class="intake-grid">
+            <div class="panel config-panel">
+                <div>
+                    <div class="field-label">
+                        <label for="inputSerie">Serie del congelador</label>
+                        <span class="field-hint">Calibración de reglas</span>
+                    </div>
+                    <input
+                        type="text"
+                        id="inputSerie"
+                        class="input-serie"
+                        placeholder="Ej. A001, SERIE_A001 o vacío (DEFAULT)"
+                        autocomplete="off"
+                    >
+                    <div class="preset-row" id="presetRow">
+                        <button type="button" class="preset-chip active" data-serie="">DEFAULT</button>
+                        <button type="button" class="preset-chip" data-serie="A001">A001</button>
+                        <button type="button" class="preset-chip" data-serie="B002">B002</button>
+                        <button type="button" class="preset-chip" data-serie="SERIE_A001">SERIE_A001</button>
+                        <button type="button" class="preset-chip" data-serie="SERIE_B002">SERIE_B002</button>
+                    </div>
+                </div>
+                <div class="config-footer">
+                    <span id="activeFileLabel">Sin archivo cargado</span>
+                    <button type="button" id="btnReanalyze" class="btn-reanalyze">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                        Reanalizar
+                    </button>
+                </div>
             </div>
 
-            <div class="section-title" style="color: var(--amber);">Desglose Detallado por Objeto Detectado</div>
-            <div class="section-sub">Muestra la estimación individual generada para cada Bounding Box de YOLO</div>
-            <div class="divider"></div>
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ID Det.</th>
-                            <th>SKU Detectado</th>
-                            <th class="num">Confianza</th>
-                            <th class="num">Capacidad Máx.</th>
-                            <th class="num">Faltantes</th>
-                            <th class="num">Stock Estimado</th>
-                            <th>Prof. SKU / Rejilla</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tbodyDetails"></tbody>
-                </table>
+            <input
+                type="file"
+                id="fileInput"
+                accept=".png,.jpg,.jpeg,.webp,.bmp,.mp4,.avi,.mov,.webm,.mkv"
+                style="display: none;"
+            >
+            <div id="uploadZone" class="upload-zone" role="button" tabindex="0" aria-label="Subir foto o video del congelador">
+                <div class="upload-left">
+                    <div class="upload-icon-wrap" aria-hidden="true">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="upload-title">Arrastra una fotografía o video, o selecciónalo desde tu equipo</div>
+                        <div class="upload-sub">El análisis se ejecuta automáticamente al cargar el archivo.</div>
+                        <div class="upload-formats">JPG · PNG · WEBP · BMP · MP4 · MOV · AVI · MKV</div>
+                    </div>
+                </div>
+                <div class="upload-action-btn">Seleccionar archivo</div>
+            </div>
+        </section>
+
+        <!-- Processing Indicator -->
+        <section id="loading" class="panel loading-panel" aria-live="polite">
+            <div class="loading-top">
+                <div class="loading-label">
+                    <div class="spinner-ring"></div>
+                    <span>Ejecutando pipeline de inspección…</span>
+                </div>
+                <span id="loadingFileName" class="loading-file"></span>
+            </div>
+            <div class="progress-track">
+                <div class="progress-bar"></div>
+            </div>
+            <div class="loading-stages">
+                <span>1. Detección de SKUs</span>
+                <span>·</span>
+                <span>2. Segmentación de rejillas</span>
+                <span>·</span>
+                <span>3. Calibración de profundidad métrica (cm)</span>
+            </div>
+        </section>
+
+        <!-- Status Alert -->
+        <div id="alertBanner" class="alert" role="status"></div>
+
+        <!-- KPI Strip -->
+        <section id="kpiStrip" class="kpi-strip">
+            <div class="kpi-card">
+                <span class="kpi-label">Stock estimado total</span>
+                <span id="kpiStock" class="kpi-value accent-ok">0</span>
+                <span class="kpi-sub">Piezas proyectadas en profundidad</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Detecciones visibles</span>
+                <span id="kpiVisibles" class="kpi-value">0</span>
+                <span id="kpiSkusDistinct" class="kpi-sub">0 referencias distintas</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Faltantes calculados</span>
+                <span id="kpiFaltantes" class="kpi-value accent-warn">0</span>
+                <span class="kpi-sub">Unidades requeridas para llenado</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Nivel de llenado</span>
+                <span id="kpiFillRate" class="kpi-value">0%</span>
+                <span id="kpiRejillas" class="kpi-sub">0 rejillas de referencia</span>
+            </div>
+        </section>
+
+        <!-- Planogram Compliance Results (Solo Cumplimiento por Familia) -->
+        <section id="planogramResults" class="planogram-results">
+            <div class="section-bar">
+                <div>
+                    <h2 class="section-heading">Cumplimiento de Planograma por Familia</h2>
+                    <p id="planogramSubtitle" class="section-caption">Evaluación espacial contra la plantilla más parecida por rejillas.</p>
+                </div>
+                <span id="planogramMatchPill" class="status-pill online" style="display:none;">
+                    <span class="status-dot"></span>
+                    <span id="planogramMatchText">Plantilla automática</span>
+                </span>
+            </div>
+
+            <div class="compliance-cards" style="grid-template-columns: 1fr;">
+                <div id="cardModeFam" class="compliance-card active-mode">
+                    <div class="compliance-card-head">
+                        <span class="kpi-label">Cumplimiento por Familia / Categoría</span>
+                        <span id="badgeVerdictFam" class="badge-estado badge-ok">—</span>
+                    </div>
+                    <div id="pctFam" class="compliance-pct">0%</div>
+                    <div id="statsFam" class="compliance-breakdown"></div>
+                    <div id="matchCandidates" style="margin-top:10px; display:flex; flex-wrap:wrap; gap:6px;"></div>
+                </div>
+            </div>
+
+            <div class="planogram-compare-grid">
+                <article class="media-card">
+                    <div class="media-card-header">
+                        <div class="media-card-title">
+                            <span class="layer-index" id="planogramModeTag">FAM</span>
+                            <span id="planogramVisTitle">Mapa de cumplimiento — Familia / Categoría</span>
+                        </div>
+                        <button type="button" id="btnExpandPlanogram" class="media-expand-btn" title="Ampliar vista">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                        </button>
+                    </div>
+                    <div id="planogramVisBox" class="planogram-visual-box"></div>
+                </article>
+
+                <article class="media-card">
+                    <div class="media-card-header">
+                        <div class="media-card-title">
+                            <span class="layer-index">REF</span>
+                            <span id="planogramRefTitle">Plantilla de referencia utilizada</span>
+                        </div>
+                        <button type="button" id="btnExpandPlanogramRef" class="media-expand-btn" title="Ampliar plantilla de referencia">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                        </button>
+                    </div>
+                    <div id="planogramRefVisBox" class="planogram-visual-box">
+                        <span class="media-empty">Sin imagen de referencia disponible</span>
+                    </div>
+                </article>
+            </div>
+
+            <div class="planogram-detail-grid">
+                <div class="panel table-panel" style="padding:18px;">
+                    <div class="table-header" style="margin-bottom:12px;">
+                        <div>
+                            <h3 class="section-heading" style="font-size:14.5px;">Detalle por zona del planograma</h3>
+                            <p class="section-caption" style="font-size:12px;">Verde: correcto · Rojo: mal acomodado · Ámbar: hueco / agotado</p>
+                        </div>
+                    </div>
+                    <div class="table-wrap" style="max-height:345px;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Zona</th>
+                                    <th>Esperado</th>
+                                    <th>Detectado</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyPlanogram"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Visual Inspection Studio -->
+        <section id="studioSection" class="studio-section">
+            <div class="section-bar">
+                <div>
+                    <h2 class="section-heading">Capas de inspección visual</h2>
+                    <p class="section-caption">Haz clic en cualquier imagen para abrirla a pantalla completa.</p>
+                </div>
+                <div class="segmented-control" role="tablist" aria-label="Modo de visualización">
+                    <button type="button" class="seg-btn active" data-view="grid">Cuadrícula 2×2</button>
+                    <button type="button" class="seg-btn" data-view="focus">Vista enfocada</button>
+                </div>
+            </div>
+
+            <div id="focusTabs" class="focus-tabs">
+                <button type="button" class="focus-tab active" data-layer="det">01 · Detección</button>
+                <button type="button" class="focus-tab" data-layer="seg">02 · Segmentación</button>
+                <button type="button" class="focus-tab" data-layer="depth">03 · Profundidad SKUs</button>
+                <button type="button" class="focus-tab" data-layer="plano">04 · Plano de Rejilla</button>
+            </div>
+
+            <div id="mediaRow" class="media-grid">
+                <article class="media-card focused" data-layer="det">
+                    <div class="media-card-header">
+                        <div class="media-card-title">
+                            <span class="layer-index">01</span>
+                            <span id="labelDet">Detección de Productos (Boxes)</span>
+                        </div>
+                        <button type="button" class="media-expand-btn" data-expand="boxDet" title="Ampliar vista">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                        </button>
+                    </div>
+                    <div id="boxDet" class="media-box"></div>
+                </article>
+
+                <article class="media-card" data-layer="seg">
+                    <div class="media-card-header">
+                        <div class="media-card-title">
+                            <span class="layer-index">02</span>
+                            <span id="labelSeg">Segmentación de Rejillas (Polígonos)</span>
+                        </div>
+                        <button type="button" class="media-expand-btn" data-expand="boxSeg" title="Ampliar vista">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                        </button>
+                    </div>
+                    <div id="boxSeg" class="media-box"></div>
+                </article>
+
+                <article class="media-card" data-layer="depth">
+                    <div class="media-card-header">
+                        <div class="media-card-title">
+                            <span class="layer-index">03</span>
+                            <span id="labelDepth">Mapa de Profundidad (SKUs)</span>
+                        </div>
+                        <button type="button" class="media-expand-btn" data-expand="boxDepth" title="Ampliar vista">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                        </button>
+                    </div>
+                    <div id="boxDepth" class="media-box"></div>
+                </article>
+
+                <article class="media-card" data-layer="plano">
+                    <div class="media-card-header">
+                        <div class="media-card-title">
+                            <span class="layer-index">04</span>
+                            <span id="labelPlano">Plano de Rejilla (Referencia 3D)</span>
+                        </div>
+                        <button type="button" class="media-expand-btn" data-expand="boxPlano" title="Ampliar vista">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                        </button>
+                    </div>
+                    <div id="boxPlano" class="media-box"></div>
+                </article>
+            </div>
+        </section>
+
+        <!-- Data Tables -->
+        <section id="tablesCard" class="tables-section">
+            <div class="panel table-panel">
+                <div class="table-header">
+                    <div>
+                        <h2 class="section-heading">Resumen general de inventario</h2>
+                        <p class="section-caption">Consolidado por SKU detectado y proyección volumétrica total.</p>
+                    </div>
+                    <div class="table-tools">
+                        <button type="button" id="btnExportCsv" class="btn-outline">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            Exportar CSV
+                        </button>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Producto identificado</th>
+                                <th class="num">Detecciones visibles</th>
+                                <th class="num">Stock estimado total</th>
+                                <th class="share-bar-cell">Participación</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyResults"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="panel table-panel">
+                <div class="table-header">
+                    <div>
+                        <h2 class="section-heading">Desglose por objeto detectado</h2>
+                        <p class="section-caption">Métricas individuales de confianza, capacidad máxima y profundidad (cm) por cada detección.</p>
+                    </div>
+                    <div class="table-tools">
+                        <input type="search" id="detailFilter" class="search-input" placeholder="Filtrar por SKU o ID…">
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID Det.</th>
+                                <th>SKU detectado</th>
+                                <th class="num">Confianza</th>
+                                <th class="num">Capacidad máx.</th>
+                                <th class="num">Faltantes</th>
+                                <th class="num">Stock estimado</th>
+                                <th>Prof. SKU / Rejilla</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyDetails"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Lightbox Modal -->
+    <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Vista ampliada">
+        <div class="lightbox-bar">
+            <span id="lightboxTitle" class="lightbox-title"></span>
+            <div class="lightbox-actions">
+                <a id="lightboxDownload" class="lightbox-btn" download="auditoria.jpg">Descargar imagen</a>
+                <button type="button" id="lightboxClose" class="lightbox-btn">Cerrar (ESC)</button>
             </div>
         </div>
+        <img id="lightboxImg" class="lightbox-img" alt="Vista ampliada de inspección">
     </div>
 
     <script>
         const fileInput = document.getElementById('fileInput');
+        const uploadZone = document.getElementById('uploadZone');
         const inputSerie = document.getElementById('inputSerie');
-        const loading = document.getElementById('loading');
-        const alertBanner = document.getElementById('alertBanner');
-        const mediaRow = document.getElementById('mediaRow');
-        const tablesCard = document.getElementById('tablesCard');
+        const presetRow = document.getElementById('presetRow');
+        const activeFileLabel = document.getElementById('activeFileLabel');
+        const btnReanalyze = document.getElementById('btnReanalyze');
 
-        fileInput.addEventListener('change', async (e) => {
+        const loading = document.getElementById('loading');
+        const loadingFileName = document.getElementById('loadingFileName');
+        const alertBanner = document.getElementById('alertBanner');
+        const kpiStrip = document.getElementById('kpiStrip');
+        const studioSection = document.getElementById('studioSection');
+        const mediaRow = document.getElementById('mediaRow');
+        const focusTabs = document.getElementById('focusTabs');
+        const tablesCard = document.getElementById('tablesCard');
+        const detailFilter = document.getElementById('detailFilter');
+        const btnExportCsv = document.getElementById('btnExportCsv');
+
+        const lightbox = document.getElementById('lightbox');
+        const lightboxImg = document.getElementById('lightboxImg');
+        const lightboxTitle = document.getElementById('lightboxTitle');
+        const lightboxDownload = document.getElementById('lightboxDownload');
+        const lightboxClose = document.getElementById('lightboxClose');
+
+        let lastSelectedFile = null;
+        let lastDetalles = [];
+        let lastDetecciones = [];
+        let lastPlanogramaResult = null;
+        let activePlanogramMode = 'sku';
+
+        const planogramResults = document.getElementById('planogramResults');
+
+        function getBaseUrl() {
+            if (window.location.protocol.startsWith('http')) {
+                let currentPath = window.location.pathname;
+                if (currentPath.endsWith('/index.html') || currentPath.endsWith('index.html')) {
+                    currentPath = currentPath.substring(0, currentPath.lastIndexOf('/') + 1);
+                }
+                if (!currentPath.endsWith('/')) {
+                    currentPath += '/';
+                }
+                return window.location.origin + currentPath;
+            }
+            return 'http://127.0.0.1:8000/';
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // Check backend health on load
+        async function checkHealth() {
+            const pill = document.getElementById('apiStatus');
+            const label = document.getElementById('apiStatusText');
+            try {
+                const res = await fetch(getBaseUrl() + 'health');
+                if (res.ok) {
+                    pill.className = 'status-pill online';
+                    label.textContent = 'Motor activo';
+                } else {
+                    pill.className = 'status-pill offline';
+                    label.textContent = 'Servicio no disponible';
+                }
+            } catch {
+                pill.className = 'status-pill offline';
+                label.textContent = 'Sin conexión';
+            }
+        }
+        checkHealth();
+
+        // Series preset chips
+        presetRow.addEventListener('click', (e) => {
+            const chip = e.target.closest('.preset-chip');
+            if (!chip) return;
+            inputSerie.value = chip.dataset.serie;
+            syncPresetHighlight();
+        });
+
+        inputSerie.addEventListener('input', () => {
+            syncPresetHighlight();
+        });
+
+        function verdictMeta(veredicto) {
+            if (veredicto === 'bien_acomodado') return { text: 'Bien acomodado', cls: 'badge-ok' };
+            if (veredicto === 'parcialmente_acomodado') return { text: 'Parcialmente acomodado', cls: 'badge-empty' };
+            if (veredicto === 'sin_etiquetas') return { text: 'Plantilla sin familias', cls: 'badge-empty' };
+            return { text: 'Mal acomodado', cls: 'badge-bad' };
+        }
+
+        function renderPlanogramCompliance(p) {
+            if (!p) {
+                planogramResults.style.display = 'none';
+                lastPlanogramaResult = null;
+                return;
+            }
+            lastPlanogramaResult = p;
+            planogramResults.style.display = 'flex';
+
+            const m = p.match_plantilla;
+            const matchPill = document.getElementById('planogramMatchPill');
+            const matchText = document.getElementById('planogramMatchText');
+            const candEl = document.getElementById('matchCandidates');
+
+            if (m) {
+                matchPill.style.display = 'inline-flex';
+                const detG = m.rejillas_detectadas_grid ? `${m.rejillas_detectadas_grid.cols}×${m.rejillas_detectadas_grid.rows}` : '—';
+                const refG = m.plantilla_grid ? `${m.plantilla_grid.cols}×${m.plantilla_grid.rows}` : '—';
+                matchText.textContent = `${m.archivo_referencia || m.plantilla_seleccionada} · Similitud ${m.similitud_rejillas_pct}%`;
+                document.getElementById('planogramSubtitle').textContent =
+                    `Rejillas detectadas: ${detG} · Plantilla seleccionada: ${m.plantilla_seleccionada} (${refG}, ${m.similitud_rejillas_pct}% similitud).`;
+                if (candEl && m.candidatos_evaluados && m.candidatos_evaluados.length > 0) {
+                    candEl.innerHTML = m.candidatos_evaluados.map((c, idx) =>
+                        `<span class="family-chip" style="${idx === 0 ? 'border-color:var(--brand-espresso);font-weight:600;' : ''}">${escapeHtml(c.archivo || c.id)} (${c.grid}) · ${c.similitud_pct}%</span>`
+                    ).join('');
+                } else if (candEl) {
+                    candEl.innerHTML = '';
+                }
+            } else {
+                matchPill.style.display = 'none';
+                if (candEl) candEl.innerHTML = '';
+                document.getElementById('planogramSubtitle').textContent =
+                    `Comparado contra referencia ${p.serie_referencia} (${p.total_zonas} zonas esperadas).`;
+            }
+
+            const mf = p.modo_familia || {};
+            const vFam = verdictMeta(mf.veredicto);
+            document.getElementById('badgeVerdictFam').className = `badge-estado ${vFam.cls}`;
+            document.getElementById('badgeVerdictFam').textContent = vFam.text;
+            document.getElementById('pctFam').textContent = `${mf.cumplimiento_pct ?? 0}%`;
+            document.getElementById('statsFam').innerHTML = `
+                <span style="color:var(--status-ok);">OK: ${mf.bien_acomodados ?? 0}</span>
+                <span style="color:var(--status-err);">Mal: ${mf.mal_acomodados ?? 0}</span>
+                <span style="color:var(--status-warn);">Huecos: ${mf.huecos ?? 0}</span>` +
+                ((mf.sin_etiqueta_ref || 0) > 0 ? ` <span style="color:var(--ink-muted);">Sin etiqueta ref.: ${mf.sin_etiqueta_ref}</span>` : '');
+
+            const visBox = document.getElementById('planogramVisBox');
+            if (p.imagen_familia_base64) {
+                visBox.innerHTML = `<img src="data:image/jpeg;base64,${p.imagen_familia_base64}" alt="Cumplimiento de planograma por familia">`;
+                visBox.querySelector('img').addEventListener('click', (ev) => {
+                    openLightbox(ev.target.src, 'Mapa de cumplimiento — Familia / Categoría');
+                });
+            } else {
+                visBox.innerHTML = '<span class="media-empty">Sin imagen disponible</span>';
+            }
+
+            const refVisBox = document.getElementById('planogramRefVisBox');
+            const refTitleEl = document.getElementById('planogramRefTitle');
+            const refLabel = p.archivo_referencia || (m && m.archivo_referencia) || p.serie_referencia || 'referencia';
+            refTitleEl.textContent = `Plantilla de referencia: ${refLabel}`;
+            if (p.imagen_referencia_base64) {
+                refVisBox.innerHTML = `<img src="data:image/jpeg;base64,${p.imagen_referencia_base64}" alt="Plantilla de referencia ${escapeHtml(refLabel)}">`;
+                refVisBox.querySelector('img').addEventListener('click', (ev) => {
+                    openLightbox(ev.target.src, `Plantilla de referencia: ${refLabel}`);
+                });
+            } else {
+                refVisBox.innerHTML = '<span class="media-empty">Sin imagen de referencia en carpeta</span>';
+            }
+
+            const tbody = document.getElementById('tbodyPlanogram');
+            tbody.innerHTML = (mf.detalle || []).map(row => {
+                const stCls = row.estado === 'bien_acomodado' ? 'badge-ok'
+                    : (row.estado === 'hueco' || row.estado === 'sin_familia_ref') ? 'badge-empty' : 'badge-bad';
+                const stTxt = row.estado === 'bien_acomodado' ? 'Bien acomodado'
+                    : row.estado === 'hueco' ? 'Hueco / Agotado'
+                    : row.estado === 'sin_familia_ref' ? 'Sin etiqueta'
+                    : 'Mal acomodado';
+                return `
+                    <tr>
+                        <td class="mono">${escapeHtml(row.zona)}</td>
+                        <td>
+                            <div class="sku-name" style="font-size:12.5px;">${escapeHtml(row.esperado)}</div>
+                            <div style="font-size:11.5px; color:var(--ink-muted);">${escapeHtml(row.mensaje)}</div>
+                        </td>
+                        <td style="font-size:12.5px;">${row.detectado ? escapeHtml(row.detectado) : '<span class="mono">—</span>'}</td>
+                        <td><span class="badge-estado ${stCls}">${stTxt}</span></td>
+                    </tr>`;
+            }).join('');
+        }
+
+        document.getElementById('btnExpandPlanogram').addEventListener('click', () => {
+            const img = document.querySelector('#planogramVisBox img');
+            if (img) openLightbox(img.src, document.getElementById('planogramVisTitle').textContent);
+        });
+
+        document.getElementById('btnExpandPlanogramRef').addEventListener('click', () => {
+            const img = document.querySelector('#planogramRefVisBox img');
+            if (img) openLightbox(img.src, document.getElementById('planogramRefTitle').textContent);
+        });
+
+        function syncPresetHighlight() {
+            const val = inputSerie.value.trim();
+            presetRow.querySelectorAll('.preset-chip').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.serie === val);
+            });
+        }
+
+        // Upload zone interactions (click, keyboard, drag & drop)
+        uploadZone.addEventListener('click', () => fileInput.click());
+        uploadZone.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                fileInput.click();
+            }
+        });
+
+        ['dragenter', 'dragover'].forEach(evt => {
+            uploadZone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                uploadZone.classList.add('dragover');
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(evt => {
+            uploadZone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                uploadZone.classList.remove('dragover');
+            });
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            const file = e.dataTransfer?.files?.[0];
+            if (file) {
+                lastSelectedFile = file;
+                runAudit(file);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
             const file = e.target.files[0];
             if (!file) return;
+            lastSelectedFile = file;
+            runAudit(file);
+        });
 
-            mediaRow.style.display = 'none';
+        btnReanalyze.addEventListener('click', () => {
+            if (lastSelectedFile) {
+                runAudit(lastSelectedFile);
+            }
+        });
+
+        // View mode toggle (Grid vs Focus)
+        document.querySelectorAll('.seg-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const isFocus = btn.dataset.view === 'focus';
+                mediaRow.classList.toggle('focus-mode', isFocus);
+                focusTabs.style.display = isFocus ? 'flex' : 'none';
+            });
+        });
+
+        focusTabs.addEventListener('click', (e) => {
+            const tab = e.target.closest('.focus-tab');
+            if (!tab) return;
+            const layer = tab.dataset.layer;
+            focusTabs.querySelectorAll('.focus-tab').forEach(t => t.classList.toggle('active', t === tab));
+            mediaRow.querySelectorAll('.media-card').forEach(card => {
+                card.classList.toggle('focused', card.dataset.layer === layer);
+            });
+        });
+
+        // Lightbox
+        function openLightbox(imgSrc, titleText) {
+            lightboxImg.src = imgSrc;
+            lightboxTitle.textContent = titleText;
+            lightboxDownload.href = imgSrc;
+            lightboxDownload.download = titleText.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '.jpg';
+            lightbox.classList.add('open');
+        }
+
+        function closeLightbox() {
+            lightbox.classList.remove('open');
+            lightboxImg.src = '';
+        }
+
+        lightboxClose.addEventListener('click', closeLightbox);
+        lightbox.addEventListener('click', (e) => {
+            if (e.target === lightbox) closeLightbox();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && lightbox.classList.contains('open')) {
+                closeLightbox();
+            }
+        });
+
+        document.querySelectorAll('.media-expand-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const box = document.getElementById(btn.dataset.expand);
+                const img = box?.querySelector('img');
+                if (!img) return;
+                const cardTitle = btn.closest('.media-card')?.querySelector('.media-card-title span:last-child')?.textContent || 'Inspección';
+                openLightbox(img.src, cardTitle);
+            });
+        });
+
+        mediaRow.addEventListener('click', (e) => {
+            if (e.target.tagName === 'IMG') {
+                const cardTitle = e.target.closest('.media-card')?.querySelector('.media-card-title span:last-child')?.textContent || 'Inspección';
+                openLightbox(e.target.src, cardTitle);
+            }
+        });
+
+        // Detail table filter
+        detailFilter.addEventListener('input', () => {
+            renderDetailsTable(lastDetalles, detailFilter.value.trim().toLowerCase());
+        });
+
+        function renderDetailsTable(detalles, query = '') {
+            const tbodyDetails = document.getElementById('tbodyDetails');
+            const filtered = query
+                ? detalles.filter(d =>
+                    String(d.sku || '').toLowerCase().includes(query) ||
+                    String(d.id_deteccion || '').toLowerCase().includes(query)
+                )
+                : detalles;
+
+            if (filtered.length === 0) {
+                tbodyDetails.innerHTML = `<tr><td colspan="7" style="text-align:center; color: var(--ink-muted); padding: 24px;">Sin coincidencias para el filtro aplicado.</td></tr>`;
+                return;
+            }
+
+            tbodyDetails.innerHTML = filtered.map(det => {
+                const profTxt = det.profundidad_texto || 'N/A';
+                const faltantes = det.faltantes_calculados || 0;
+                const faltantesClass = faltantes > 0 ? 'num missing-val' : 'num missing-zero';
+                const confPct = ((det.confianza || 0) * 100).toFixed(1) + '%';
+
+                return `
+                    <tr>
+                        <td class="mono">${escapeHtml(det.id_deteccion || '-')}</td>
+                        <td class="sku-name">${escapeHtml(det.sku || 'Desconocido')}</td>
+                        <td class="num"><span class="conf-badge">${confPct}</span></td>
+                        <td class="num">${det.capacidad_maxima || 0}</td>
+                        <td class="${faltantesClass}">${faltantes}</td>
+                        <td class="num stock-strong">${det.inventario_estimado || 0}</td>
+                        <td class="mono">${escapeHtml(profTxt)}</td>
+                    </tr>`;
+            }).join('');
+        }
+
+        // CSV Export
+        btnExportCsv.addEventListener('click', () => {
+            if (!lastDetalles.length && !lastDetecciones.length) return;
+            const headers = ['ID_Deteccion', 'SKU', 'Confianza', 'Capacidad_Maxima', 'Faltantes', 'Stock_Estimado', 'Profundidad_SKU_Rejilla'];
+            const rows = lastDetalles.map(d => [
+                d.id_deteccion || '',
+                `"${String(d.sku || '').replace(/"/g, '""')}"`,
+                (d.confianza || 0).toFixed(3),
+                d.capacidad_maxima || 0,
+                d.faltantes_calculados || 0,
+                d.inventario_estimado || 0,
+                `"${String(d.profundidad_texto || 'N/A').replace(/"/g, '""')}"`
+            ].join(','));
+
+            const csv = [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const serieTag = (inputSerie.value.trim() || 'DEFAULT').replace(/[^a-zA-Z0-9_-]/g, '');
+            a.href = url;
+            a.download = `auditoria_freezer_${serieTag}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        function showAlert(type, message, meta = '') {
+            alertBanner.className = `alert ${type}`;
+            alertBanner.innerHTML = `
+                <div class="alert-left">
+                    <span>${escapeHtml(message)}</span>
+                </div>
+                ${meta ? `<span class="alert-meta">${escapeHtml(meta)}</span>` : ''}
+            `;
+            alertBanner.style.display = 'flex';
+        }
+
+        async function runAudit(file) {
+            const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+            activeFileLabel.textContent = `${file.name} (${sizeMb} MB)`;
+            btnReanalyze.style.display = 'inline-flex';
+            loadingFileName.textContent = `${file.name} · ${sizeMb} MB`;
+
+            kpiStrip.style.display = 'none';
+            planogramResults.style.display = 'none';
+            studioSection.style.display = 'none';
             tablesCard.style.display = 'none';
             alertBanner.style.display = 'none';
             loading.style.display = 'flex';
+            detailFilter.value = '';
 
             const serieVal = inputSerie.value.trim() || 'DEFAULT';
             const formData = new FormData();
             formData.append('file', file);
             formData.append('numero_serie', serieVal);
 
-            // Determinar la URL correcta de /predict para Databricks Driver Proxy o entorno local
-            let apiUrl = 'predict';
-            if (window.location.protocol.startsWith('http')) {
-                let currentPath = window.location.pathname;
-                // Si la ruta termina en index.html, quitamos el nombre del archivo
-                if (currentPath.endsWith('/index.html') || currentPath.endsWith('index.html')) {
-                    currentPath = currentPath.substring(0, currentPath.lastIndexOf('/') + 1);
-                }
-                // Asegurar diagonal final para no perder el puerto en el proxy
-                if (!currentPath.endsWith('/')) {
-                    currentPath += '/';
-                }
-                apiUrl = window.location.origin + currentPath + 'predict';
-            } else {
-                apiUrl = 'http://127.0.0.1:8000/predict';
-            }
+            const apiUrl = getBaseUrl() + 'predict';
+            const t0 = performance.now();
 
             try {
                 const response = await fetch(apiUrl, {
@@ -227,6 +2009,8 @@
                     throw new Error(`Respuesta no-JSON (${response.status}): ${errorText.substring(0, 180)}`);
                 }
 
+                const elapsedSec = ((performance.now() - t0) / 1000).toFixed(1);
+
                 if (response.ok) {
                     const esVideo = data.tipo === 'video' || Boolean(data.video_det_base64);
 
@@ -236,98 +2020,118 @@
                     const boxPlano = document.getElementById('boxPlano');
 
                     if (esVideo) {
-                        document.getElementById('labelDet').textContent = 'Video: Detección (Boxes)';
-                        document.getElementById('labelSeg').textContent = 'Video: Segmentación (Polígonos)';
-                        document.getElementById('labelDepth').textContent = 'Video: Mapa Profundidad (SKUs)';
-                        document.getElementById('labelPlano').textContent = 'Plano de Rejilla (Tapa 3D)';
+                        document.getElementById('labelDet').textContent = 'Video: Detección de Productos';
+                        document.getElementById('labelSeg').textContent = 'Video: Segmentación de Rejillas';
+                        document.getElementById('labelDepth').textContent = 'Video: Mapa de Profundidad (SKUs)';
+                        document.getElementById('labelPlano').textContent = 'Plano de Rejilla (Referencia 3D)';
 
                         boxDet.innerHTML = `<video controls autoplay loop muted src="data:video/mp4;base64,${data.video_det_base64}"></video>`;
                         boxSeg.innerHTML = `<video controls autoplay loop muted src="data:video/mp4;base64,${data.video_seg_base64}"></video>`;
                         boxDepth.innerHTML = `<video controls autoplay loop muted src="data:video/mp4;base64,${data.video_depth_base64}"></video>`;
-                        if (data.imagen_plano_base64) {
-                            boxPlano.innerHTML = `<img src="data:image/jpeg;base64,${data.imagen_plano_base64}">`;
-                        } else {
-                            boxPlano.innerHTML = `<div style="color: #6B7280; font-size: 13px;">Generando plano...</div>`;
-                        }
+                        boxPlano.innerHTML = data.imagen_plano_base64
+                            ? `<img src="data:image/jpeg;base64,${data.imagen_plano_base64}" alt="Plano de rejilla">`
+                            : `<div class="media-empty">Generando plano de referencia…</div>`;
                     } else {
-                        document.getElementById('labelDet').textContent = 'Detección (Boxes)';
-                        document.getElementById('labelSeg').textContent = 'Segmentación (Polígonos)';
-                        document.getElementById('labelDepth').textContent = 'Mapa Profundidad (SKUs)';
-                        document.getElementById('labelPlano').textContent = 'Plano de Rejilla (Tapa 3D)';
+                        document.getElementById('labelDet').textContent = 'Detección de Productos (Boxes)';
+                        document.getElementById('labelSeg').textContent = 'Segmentación de Rejillas (Polígonos)';
+                        document.getElementById('labelDepth').textContent = 'Mapa de Profundidad (SKUs)';
+                        document.getElementById('labelPlano').textContent = 'Plano de Rejilla (Referencia 3D)';
 
-                        boxDet.innerHTML = `<img src="data:image/jpeg;base64,${data.imagen_base64}">`;
-                        boxSeg.innerHTML = `<img src="data:image/jpeg;base64,${data.imagen_seg_base64}">`;
-                        boxDepth.innerHTML = `<img src="data:image/jpeg;base64,${data.imagen_depth_base64}">`;
-                        if (data.imagen_plano_base64) {
-                            boxPlano.innerHTML = `<img src="data:image/jpeg;base64,${data.imagen_plano_base64}">`;
-                        } else {
-                            boxPlano.innerHTML = `<div style="color: #6B7280; font-size: 13px;">Sin plano disponible</div>`;
-                        }
+                        boxDet.innerHTML = `<img src="data:image/jpeg;base64,${data.imagen_base64}" alt="Detección de productos">`;
+                        boxSeg.innerHTML = `<img src="data:image/jpeg;base64,${data.imagen_seg_base64}" alt="Segmentación de rejillas">`;
+                        boxDepth.innerHTML = `<img src="data:image/jpeg;base64,${data.imagen_depth_base64}" alt="Mapa de profundidad">`;
+                        boxPlano.innerHTML = data.imagen_plano_base64
+                            ? `<img src="data:image/jpeg;base64,${data.imagen_plano_base64}" alt="Plano de rejilla">`
+                            : `<div class="media-empty">Sin plano disponible</div>`;
                     }
 
-                    mediaRow.style.display = 'grid';
-
-                    const tbodyResults = document.getElementById('tbodyResults');
-                    const tbodyDetails = document.getElementById('tbodyDetails');
-                    tbodyResults.innerHTML = '';
-                    tbodyDetails.innerHTML = '';
+                    studioSection.style.display = 'flex';
 
                     const detecciones = data.detecciones || [];
                     const detalles = data.detalle_detecciones || [];
+                    lastDetecciones = detecciones;
+                    lastDetalles = detalles;
 
                     let totalPiezas = 0;
                     let totalVisibles = 0;
+                    let totalFaltantes = 0;
+                    let totalCapacidad = 0;
 
                     detecciones.forEach(item => {
-                        const stock = item.stock_estimado || 0;
-                        const visibles = item.visibles || 0;
-                        totalPiezas += stock;
-                        totalVisibles += visibles;
-
-                        tbodyResults.innerHTML += `
-                            <tr>
-                                <td>${item.etiqueta || 'Desconocido'}</td>
-                                <td class="num" style="color: var(--blue); font-weight: bold;">${visibles}</td>
-                                <td class="num" style="color: var(--green); font-weight: bold;">${stock}</td>
-                            </tr>`;
+                        totalPiezas += item.stock_estimado || 0;
+                        totalVisibles += item.visibles || 0;
                     });
 
                     detalles.forEach(det => {
-                        const profTxt = det.profundidad_texto || 'N/A';
-                        tbodyDetails.innerHTML += `
-                            <tr>
-                                <td style="color: var(--text-muted);">${det.id_deteccion || '-'}</td>
-                                <td>${det.sku || 'Desconocido'}</td>
-                                <td class="num" style="color: var(--blue);">${(det.confianza || 0).toFixed(2)}</td>
-                                <td class="num" style="color: var(--text-muted);">${det.capacidad_maxima || 0}</td>
-                                <td class="num" style="color: var(--red);">${det.faltantes_calculados || 0}</td>
-                                <td class="num" style="color: var(--green); font-weight: bold;">${det.inventario_estimado || 0}</td>
-                                <td style="color: var(--text-muted); font-size: 12px;">${profTxt}</td>
-                            </tr>`;
+                        totalFaltantes += det.faltantes_calculados || 0;
+                        totalCapacidad += det.capacidad_maxima || 0;
                     });
 
+                    const fillRate = totalCapacidad > 0
+                        ? Math.min(100, Math.round((totalPiezas / totalCapacidad) * 100))
+                        : 0;
+
+                    document.getElementById('kpiStock').textContent = totalPiezas;
+                    document.getElementById('kpiVisibles').textContent = totalVisibles;
+                    document.getElementById('kpiSkusDistinct').textContent = `${detecciones.length} ${detecciones.length === 1 ? 'referencia distinta' : 'referencias distintas'}`;
+                    document.getElementById('kpiFaltantes').textContent = totalFaltantes;
+                    document.getElementById('kpiFillRate').textContent = `${fillRate}%`;
+                    const numRejillas = data.total_rejillas_detectadas ?? '—';
+                    document.getElementById('kpiRejillas').textContent = `${numRejillas} rejillas de referencia`;
+                    kpiStrip.style.display = 'grid';
+
+                    const tbodyResults = document.getElementById('tbodyResults');
+                    const sortedDet = [...detecciones].sort((a, b) => (b.stock_estimado || 0) - (a.stock_estimado || 0));
+                    tbodyResults.innerHTML = sortedDet.map(item => {
+                        const stock = item.stock_estimado || 0;
+                        const visibles = item.visibles || 0;
+                        const pct = totalPiezas > 0 ? Math.round((stock / totalPiezas) * 100) : 0;
+                        return `
+                            <tr>
+                                <td class="sku-name">${escapeHtml(item.etiqueta || 'Desconocido')}</td>
+                                <td class="num">${visibles}</td>
+                                <td class="num stock-strong">${stock}</td>
+                                <td class="share-bar-cell">
+                                    <div style="display:flex; align-items:center; gap:8px;">
+                                        <div class="share-track"><div class="share-fill" style="width:${pct}%"></div></div>
+                                        <span class="mono" style="min-width:34px; text-align:right;">${pct}%</span>
+                                    </div>
+                                </td>
+                            </tr>`;
+                    }).join('');
+
+                    renderDetailsTable(detalles);
+                    renderPlanogramCompliance(data.planograma || null);
+
                     if (detalles.length > 0) {
-                        tablesCard.style.display = 'block';
-                        const tipoStr = esVideo ? 'Video' : 'Foto';
-                        alertBanner.className = 'alert success';
-                        alertBanner.textContent = `✅ Auditoría completada (${tipoStr} - ${serieVal}): ${totalVisibles} detectados por YOLO / ${totalPiezas} piezas estimadas.`;
+                        tablesCard.style.display = 'flex';
+                        const tipoStr = esVideo ? 'Video' : 'Imagen';
+                        const planoTxt = data.planograma && data.planograma.modo_familia
+                            ? ` · Acomodo Familia: ${data.planograma.modo_familia.cumplimiento_pct}%` +
+                              (data.planograma.match_plantilla ? ` (Plantilla ${data.planograma.match_plantilla.plantilla_seleccionada}, ${data.planograma.match_plantilla.similitud_rejillas_pct}%)` : '')
+                            : '';
+                        showAlert(
+                            'success',
+                            `Auditoría completada — ${totalVisibles} detecciones visibles, ${totalPiezas} piezas estimadas${planoTxt}.`,
+                            `${tipoStr} · Serie ${serieVal} · ${elapsedSec}s`
+                        );
                     } else {
-                        alertBanner.className = 'alert warning';
-                        alertBanner.textContent = '⚠️ Congelador detectado vacío o productos irreconocibles.';
+                        showAlert(
+                            'warning',
+                            'Congelador detectado vacío o sin productos reconocibles.',
+                            `Serie ${serieVal} · ${elapsedSec}s`
+                        );
                     }
                 } else {
-                    alertBanner.className = 'alert error';
-                    alertBanner.textContent = `❌ Error en el backend: ${data.detail || 'Error desconocido'}`;
+                    showAlert('error', `Error en el servidor: ${data.detail || 'Error desconocido'}`);
                 }
             } catch (err) {
-                alertBanner.className = 'alert error';
-                alertBanner.textContent = `❌ Error en la solicitud: ${err.message}`;
+                showAlert('error', `Error en la solicitud: ${err.message}`);
             } finally {
                 loading.style.display = 'none';
-                alertBanner.style.display = 'block';
                 fileInput.value = '';
             }
-        });
+        }
     </script>
 </body>
 </html>

@@ -23,14 +23,30 @@ USE_CUDA = torch.cuda.is_available()
 PIPELINE_DEVICE = 0 if USE_CUDA else -1
 YOLO_DEVICE = 0 if USE_CUDA else "cpu"
 
+if USE_CUDA:
+    torch.backends.cudnn.benchmark = True
+
 model = YOLO(str(MODEL_PATH))
 seg_model = YOLO(str(SEG_MODEL_PATH))
+
+# Fusionar capas Conv+BN de YOLO en arranque para acelerar la inferencia sin alterar resultados
+try:
+    model.fuse()
+except Exception:
+    pass
+try:
+    seg_model.fuse()
+except Exception:
+    pass
 
 depth_estimator = pipeline(
     task="depth-estimation",
     model="depth-anything/Depth-Anything-V2-Small-hf",
     device=PIPELINE_DEVICE,
 )
+depth_model = depth_estimator.model.eval()
+depth_processor = depth_estimator.image_processor
+DEPTH_DEVICE = depth_model.device
 
 CLASS_NAMES: Dict[int, str] = {}
 if CLASSES_PATH.exists():

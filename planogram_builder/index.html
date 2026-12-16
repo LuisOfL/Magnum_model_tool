@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magnum Planogram Builder — Editor de Cuadrícula y Rejillas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-canvas: #F5F4F0;
+            --bg-surface: #FFFFFF;
+            --bg-subtle: #ECEAE3;
+            --border: #E2DFD7;
+            --border-strong: #C9C4B8;
+            --ink: #181715;
+            --ink-sec: #57534C;
+            --ink-muted: #8A847A;
+            --brand: #261B15;
+            --bronze: #966B36;
+            --ok: #1D6344;
+            --err: #A12B2B;
+            --font-sans: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+            --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: var(--font-sans);
+            background: var(--bg-canvas);
+            color: var(--ink);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Topbar */
+        .topbar {
+            height: 58px;
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border);
+            padding: 0 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+        .brand { display: flex; align-items: center; gap: 11px; }
+        .brand-mark {
+            width: 30px; height: 30px; border-radius: 7px;
+            background: var(--brand); color: #F4EDE3;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 14px;
+        }
+        .brand-title { font-size: 15px; font-weight: 600; letter-spacing: -0.015em; }
+        .brand-sub { font-size: 12.5px; color: var(--ink-muted); }
+
+        .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .btn {
+            appearance: none; border: 1px solid var(--border-strong);
+            background: var(--bg-surface); color: var(--ink);
+            font-family: var(--font-sans); font-size: 12.5px; font-weight: 500;
+            padding: 7px 13px; border-radius: 6px; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 6px;
+            transition: all 0.14s ease;
+        }
+        .btn:hover { border-color: var(--ink); background: var(--bg-canvas); }
+        .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+        .btn-primary:hover { background: #3A2A20; border-color: #3A2A20; }
+        .btn-ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+        .btn-ok:hover { opacity: 0.92; }
+        .btn-active { background: var(--bronze); border-color: var(--bronze); color: #fff; }
+
+        /* Main Layout */
+        .workspace {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 310px 1fr 280px;
+            min-height: calc(100vh - 58px);
+        }
+
+        .panel-side {
+            background: var(--bg-surface);
+            border-right: 1px solid var(--border);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            overflow-y: auto;
+        }
+        .panel-right {
+            border-right: none;
+            border-left: 1px solid var(--border);
+        }
+
+        .section-block {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        .section-block:last-child { border-bottom: none; padding-bottom: 0; }
+
+        .block-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: var(--ink-muted);
+        }
+
+        .grid-dims {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .field { display: flex; flex-direction: column; gap: 4px; }
+        .field label { font-size: 12px; font-weight: 500; color: var(--ink-sec); }
+        .input-num, .input-text {
+            width: 100%;
+            padding: 7px 9px;
+            border: 1px solid var(--border-strong);
+            border-radius: 6px;
+            background: var(--bg-canvas);
+            font-family: var(--font-mono);
+            font-size: 13px;
+            color: var(--ink);
+            outline: none;
+        }
+        .input-text { font-family: var(--font-sans); }
+        .input-num:focus, .input-text:focus {
+            background: #fff;
+            border-color: var(--bronze);
+        }
+
+        .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+        .chip {
+            border: 1px solid var(--border);
+            background: var(--bg-canvas);
+            color: var(--ink-sec);
+            font-size: 11.5px;
+            font-weight: 500;
+            padding: 4px 8px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .chip:hover { border-color: var(--border-strong); color: var(--ink); }
+
+        /* Family Palette */
+        .family-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+        .fam-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border-radius: 7px;
+            border: 1.5px solid var(--border);
+            background: #fff;
+            cursor: pointer;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--ink);
+            transition: all 0.12s ease;
+        }
+        .fam-btn:hover { border-color: var(--border-strong); }
+        .fam-btn.active {
+            border-color: var(--ink);
+            box-shadow: 0 0 0 2px rgba(24, 23, 21, 0.12);
+        }
+        .fam-dot {
+            width: 14px; height: 14px; border-radius: 4px; flex-shrink: 0;
+        }
+
+        /* Tool Selector */
+        .tool-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 6px;
+        }
+        .tool-btn {
+            justify-content: flex-start;
+            padding: 8px 11px;
+        }
+
+        /* Stage */
+        .stage {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            gap: 14px;
+            overflow: auto;
+            background:
+                radial-gradient(circle at 1px 1px, #DCD8CE 1px, transparent 0);
+            background-size: 22px 22px;
+        }
+
+        .freezer-shell {
+            background: #F0EFEA;
+            border: 4px solid #D5D2CA;
+            border-radius: 18px;
+            padding: 22px 18px 18px;
+            box-shadow: 0 18px 40px -16px rgba(24, 23, 21, 0.22);
+            position: relative;
+            max-width: 100%;
+        }
+        .motor-bar {
+            position: absolute;
+            top: 0;
+            right: 28px;
+            width: 28%;
+            height: 16px;
+            background: #8E8B84;
+            color: #fff;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            letter-spacing: 0.12em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0 0 6px 6px;
+            user-select: none;
+        }
+
+        .grid-canvas-wrap {
+            position: relative;
+            background: #FFFFFF;
+            border: 2px solid #C8C4BA;
+            border-radius: 8px;
+            overflow: hidden;
+            user-select: none;
+        }
+        #editorCanvas {
+            display: block;
+            cursor: crosshair;
+        }
+
+        .stage-hint {
+            font-size: 12.5px;
+            color: var(--ink-sec);
+            background: rgba(255,255,255,0.88);
+            border: 1px solid var(--border);
+            padding: 7px 14px;
+            border-radius: 999px;
+        }
+
+        /* Right Sidebar: Zones List */
+        .zone-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 55vh;
+            overflow-y: auto;
+        }
+        .zone-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 10px;
+            border-radius: 7px;
+            border: 1px solid var(--border);
+            background: #fff;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .zone-item.selected {
+            border-color: var(--bronze);
+            background: #FBF7F0;
+        }
+        .zone-meta { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-muted); }
+        .zone-del {
+            border: none; background: transparent; color: var(--ink-muted);
+            font-size: 15px; cursor: pointer; padding: 2px 6px; border-radius: 4px;
+        }
+        .zone-del:hover { background: #FCEEEE; color: var(--err); }
+
+        .tip-card {
+            background: #F8F5EE;
+            border: 1px solid #E5D9C3;
+            border-radius: 8px;
+            padding: 11px 12px;
+            font-size: 12px;
+            color: var(--ink-sec);
+            line-height: 1.45;
+        }
+        .tip-card strong { color: var(--brand); }
+
+        .toast {
+            position: fixed; bottom: 20px; right: 20px; z-index: 99;
+            background: var(--brand); color: #fff; padding: 10px 16px;
+            border-radius: 8px; font-size: 13px; display: none;
+            box-shadow: 0 10px 26px rgba(0,0,0,0.25);
+        }
+
+        @media print {
+            .topbar, .panel-side, .stage-hint, .toast, .template-screen { display: none !important; }
+            .workspace { display: block !important; }
+            .stage { background: #fff !important; padding: 0 !important; }
+            .freezer-shell { box-shadow: none !important; }
+        }
+
+        /* Template Selection Screen */
+        .template-screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 36px 24px 48px;
+            background: radial-gradient(circle at 1px 1px, #DCD8CE 1px, transparent 0);
+            background-size: 22px 22px;
+        }
+        .template-inner {
+            width: 100%;
+            max-width: 1040px;
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+        }
+        .template-hero {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .template-hero h1 {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--brand);
+        }
+        .template-hero p {
+            font-size: 14.5px;
+            color: var(--ink-sec);
+        }
+        .tpl-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .tpl-group-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--ink-sec);
+        }
+        .tpl-group-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 3px;
+        }
+        .tpl-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 16px;
+        }
+        .tpl-card {
+            background: var(--bg-surface);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 18px 16px 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            cursor: pointer;
+            text-align: left;
+            font-family: var(--font-sans);
+            color: var(--ink);
+            transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+        }
+        .tpl-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--tpl-accent, var(--brand));
+            box-shadow: 0 12px 28px -14px rgba(24, 23, 21, 0.25);
+        }
+        .tpl-preview {
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            background: var(--bg-canvas);
+            border-radius: 8px;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .tpl-preview svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .tpl-card-title {
+            font-size: 15px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .tpl-badge {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: var(--bg-subtle);
+            color: var(--ink-sec);
+        }
+        .tpl-card-sub {
+            font-size: 12.5px;
+            color: var(--ink-muted);
+        }
+
+        /* Active Template Mini Card in Sidebar */
+        .active-tpl-card {
+            background: var(--bg-canvas);
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+        }
+        .active-tpl-thumb {
+            width: 68px;
+            height: 44px;
+            flex-shrink: 0;
+            background: #fff;
+            border-radius: 5px;
+            padding: 4px;
+            border: 1px solid var(--border);
+        }
+        .active-tpl-thumb svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .active-tpl-info {
+            min-width: 0;
+            flex: 1;
+        }
+        .active-tpl-name {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--ink);
+        }
+        .active-tpl-meta {
+            font-size: 11.5px;
+            color: var(--ink-muted);
+            font-family: var(--font-mono);
+        }
+        .tpl-mini-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+        }
+        .chip.active-chip {
+            background: var(--brand);
+            border-color: var(--brand);
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <div class="brand-mark">M</div>
+            <div>
+                <div class="brand-title">Magnum Planogram Builder</div>
+                <div class="brand-sub" id="topbarSub">Paso 1: Elige una plantilla de congelador</div>
+            </div>
+        </div>
+        <div class="top-actions" id="editorTopActions" style="display:none;">
+            <button id="btnBackTemplates" class="btn" type="button">← Cambiar plantilla</button>
+            <button id="btnClearAll" class="btn" type="button">Limpiar todo</button>
+            <button id="btnExportJson" class="btn" type="button">Exportar JSON</button>
+            <button id="btnPrintPdf" class="btn" type="button">Imprimir / PDF</button>
+            <button id="btnExportPng" class="btn btn-primary" type="button">Descargar PNG (Recomendado)</button>
+            <button id="btnSendBackend" class="btn btn-ok" type="button" title="Envía el PNG directo al backend MVP en localhost:8002">Cargar en MVP (:8002)</button>
+        </div>
+    </header>
+
+    <!-- Step 1: Template Selection Screen -->
+    <section id="templateScreen" class="template-screen">
+        <div class="template-inner">
+            <div class="template-hero">
+                <h1>Elige una plantilla de planograma</h1>
+                <p>Selecciona la distribución de divisiones de tu congelador para pasar a editar zonas de familia y exportar.</p>
+            </div>
+            <div id="templateGroups"></div>
+        </div>
+    </section>
+
+    <!-- Step 2: Editor Workspace -->
+    <main id="editorWorkspace" class="workspace" style="display:none;">
+        <!-- Left Controls -->
+        <aside class="panel-side">
+            <!-- 1. Active Template -->
+            <div class="section-block">
+                <div class="block-title">1. Plantilla seleccionada</div>
+                <div class="active-tpl-card">
+                    <div id="activeTplThumb" class="active-tpl-thumb"></div>
+                    <div class="active-tpl-info">
+                        <div id="activeTplName" class="active-tpl-name">—</div>
+                        <div id="activeTplMeta" class="active-tpl-meta">—</div>
+                    </div>
+                </div>
+                <button id="btnChangeTemplate" class="btn" type="button" style="justify-content:center;">Cambiar plantilla</button>
+                <div class="tpl-mini-grid" id="quickTplRow"></div>
+            </div>
+
+            <!-- 2. Tool Mode -->
+            <div class="section-block">
+                <div class="block-title">2. Herramienta activa</div>
+                <div class="tool-grid">
+                    <button class="btn tool-btn btn-active" data-tool="zone">Dibujar zona de familia / SKU (arrastrar)</button>
+                    <button class="btn tool-btn" data-tool="grid_v">Poner / quitar rejilla vertical</button>
+                    <button class="btn tool-btn" data-tool="grid_h">Poner / quitar rejilla horizontal</button>
+                    <button class="btn tool-btn" data-tool="select">Seleccionar / editar zona</button>
+                </div>
+                <div class="chip-row" style="margin-top:4px;">
+                    <button id="btnRestoreGrids" class="chip">Restaurar divisiones</button>
+                    <button id="btnClearGrids" class="chip">Quitar rejillas</button>
+                </div>
+            </div>
+
+            <!-- 3. Family Selector -->
+            <div class="section-block">
+                <div class="block-title">3. Familia y etiqueta de la zona</div>
+                <div class="family-grid" id="familyGrid"></div>
+                <div class="field" style="margin-top:4px;">
+                    <label for="inpCustomText">Texto / SKU en el bloque (opcional)</label>
+                    <input id="inpCustomText" class="input-text" type="text" placeholder="Ej. MAGNUM CLASICA o vacío = nombre familia">
+                </div>
+                <div class="field">
+                    <label for="inpOrientation">Orientación del texto</label>
+                    <div class="chip-row" id="orientRow">
+                        <button class="chip" data-orient="auto" style="background:var(--brand);color:#fff;">Automática</button>
+                        <button class="chip" data-orient="horizontal">Horizontal</button>
+                        <button class="chip" data-orient="vertical">Vertical (90°)</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Freezer Frame & Backend Target -->
+            <div class="section-block">
+                <div class="block-title">4. Opciones de exportación</div>
+                <label style="font-size:12.5px; display:flex; align-items:center; gap:7px; cursor:pointer;">
+                    <input id="chkMotor" type="checkbox" checked> Mostrar marco de congelador ("MOTOR")
+                </label>
+                <div class="field" style="margin-top:4px;">
+                    <label for="inpSerie">Número de serie (para carga directa al MVP)</label>
+                    <input id="inpSerie" class="input-num" type="text" value="DEFAULT">
+                </div>
+                <div class="tip-card">
+                    <strong>¿PNG o PDF para tu modelo?</strong><br>
+                    Usa <strong>PNG</strong> (sin pérdida de compresión): el extractor <em>Esquema (OCR sin YOLO)</em> de tu MVP lee texto y colores planos al <strong>100%</strong>. Usa <strong>PDF</strong> si quieres imprimirlo para tiendas.
+                </div>
+            </div>
+        </aside>
+
+        <!-- Center Grid Stage -->
+        <section class="stage">
+            <div id="freezerShell" class="freezer-shell">
+                <div id="motorBar" class="motor-bar">MOTOR</div>
+                <div class="grid-canvas-wrap">
+                    <canvas id="editorCanvas"></canvas>
+                </div>
+            </div>
+            <div id="stageHint" class="stage-hint">
+                Arrastra sobre la cuadrícula para crear una zona de la familia seleccionada · Clic derecho sobre una zona para eliminarla.
+            </div>
+        </section>
+
+        <!-- Right Sidebar: Zones & Properties -->
+        <aside class="panel-side panel-right">
+            <div class="section-block">
+                <div class="block-title">Zonas creadas (<span id="zoneCount">0</span>)</div>
+                <div id="zoneList" class="zone-list"></div>
+            </div>
+
+            <div class="section-block" id="selectedProps" style="display:none;">
+                <div class="block-title">Editar zona seleccionada</div>
+                <div class="field">
+                    <label for="editLabel">Texto impreso</label>
+                    <input id="editLabel" class="input-text" type="text">
+                </div>
+                <div class="field">
+                    <label for="editFamily">Familia</label>
+                    <select id="editFamily" class="input-text"></select>
+                </div>
+                <button id="btnDeleteZone" class="btn" type="button" style="color:var(--err);">Eliminar zona (Supr)</button>
+            </div>
+        </aside>
+    </main>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        // Paleta de alto contraste optimizada para RapidOCR (100% legibilidad)
+        const FAMILIES = [
+            { id: 'MAGNUM',   name: 'MAGNUM',   bg: '#4A2C1A', text: '#FFFFFF' },
+            { id: 'MORDISKO', name: 'MORDISKO', bg: '#1D5EA8', text: '#FFFFFF' },
+            { id: 'PALETA',   name: 'PALETA',   bg: '#2E8540', text: '#FFFFFF' },
+            { id: 'CORNETTO', name: 'CORNETTO', bg: '#D96B1A', text: '#FFFFFF' },
+            { id: 'BOTE',     name: 'BOTE',     bg: '#7A2E8A', text: '#FFFFFF' },
+            { id: 'SOLERO',   name: 'SOLERO',   bg: '#74B816', text: '#111111' },
+            { id: 'FRUTTARE', name: 'FRUTTARE', bg: '#E6B800', text: '#111111' },
+            { id: 'KIDS',     name: 'KIDS',     bg: '#D6336C', text: '#FFFFFF' },
+        ];
+
+        // Plantillas de congelador (agrupadas como en los bocetos)
+        const TEMPLATE_GROUPS = [
+            { id: 'row1', title: '1 Fila · Divisiones verticales', color: '#DC2626' },
+            { id: 'row2', title: '2 Filas · Divisiones mixtas',    color: '#0284C7' },
+            { id: 'grid', title: 'Cuadrícula · Múltiples filas',   color: '#16A34A' },
+        ];
+
+        const TEMPLATES = [
+            { id: '3x1', group: 'row1', name: '3 Columnas',  cols: 3, rows: 1, color: '#DC2626', desc: '3 columnas · 1 fila' },
+            { id: '4x1', group: 'row1', name: '4 Columnas',  cols: 4, rows: 1, color: '#DC2626', desc: '4 columnas · 1 fila' },
+            { id: '5x1', group: 'row1', name: '5 Columnas',  cols: 5, rows: 1, color: '#DC2626', desc: '5 columnas · 1 fila' },
+            { id: '3x2', group: 'row2', name: '3 × 2',       cols: 3, rows: 2, color: '#0284C7', desc: '3 columnas · 2 filas' },
+            { id: '4x2', group: 'row2', name: '4 × 2',       cols: 4, rows: 2, color: '#0284C7', desc: '4 columnas · 2 filas' },
+            { id: '5x2', group: 'row2', name: '5 × 2',       cols: 5, rows: 2, color: '#0284C7', desc: '5 columnas · 2 filas' },
+            { id: '3x3', group: 'grid', name: '3 × 3',       cols: 3, rows: 3, color: '#16A34A', desc: '3 columnas · 3 filas' },
+            { id: '4x3', group: 'grid', name: '4 × 3',       cols: 4, rows: 3, color: '#16A34A', desc: '4 columnas · 3 filas' },
+            { id: '5x3', group: 'grid', name: '5 × 3',       cols: 5, rows: 3, color: '#16A34A', desc: '5 columnas · 3 filas' },
+            { id: '4x4', group: 'grid', name: '4 × 4',       cols: 4, rows: 4, color: '#16A34A', desc: '4 columnas · 4 filas' },
+        ];
+
+        const FREEZER_ASPECT = 1.6; // Proporción realista del congelador (ancho / alto)
+
+        let activeTemplate = null;
+        let cols = 3;
+        let rows = 1;
+        let cellW = 120;
+        let cellH = 360;
+        let activeTool = 'zone'; // zone | grid_v | grid_h | select
+        let activeFamily = FAMILIES[0];
+        let activeOrientation = 'auto';
+        let zones = [];
+        let vDividers = new Set(); // Líneas verticales de rejilla (índices de columna)
+        let hDividers = new Set(); // Líneas horizontales de rejilla (índices de fila)
+        let selectedZoneId = null;
+
+        let isDragging = false;
+        let dragStartCell = null;
+        let dragCurrCell = null;
+        let hoverLine = null;
+
+        const templateScreen = document.getElementById('templateScreen');
+        const editorWorkspace = document.getElementById('editorWorkspace');
+        const editorTopActions = document.getElementById('editorTopActions');
+        const topbarSub = document.getElementById('topbarSub');
+        const activeTplThumb = document.getElementById('activeTplThumb');
+        const activeTplName = document.getElementById('activeTplName');
+        const activeTplMeta = document.getElementById('activeTplMeta');
+        const quickTplRow = document.getElementById('quickTplRow');
+
+        const canvas = document.getElementById('editorCanvas');
+        const ctx = canvas.getContext('2d');
+        const inpCustomText = document.getElementById('inpCustomText');
+        const chkMotor = document.getElementById('chkMotor');
+        const motorBar = document.getElementById('motorBar');
+        const zoneList = document.getElementById('zoneList');
+        const zoneCount = document.getElementById('zoneCount');
+        const selectedProps = document.getElementById('selectedProps');
+        const editLabel = document.getElementById('editLabel');
+        const editFamily = document.getElementById('editFamily');
+        const toast = document.getElementById('toast');
+
+        function buildTemplateSvg(tpl, strokeWidth = 3) {
+            const w = 160, h = 100, pad = 4;
+            const iw = w - pad * 2, ih = h - pad * 2;
+            const cw = iw / tpl.cols;
+            const ch = ih / tpl.rows;
+            let lines = '';
+            for (let c = 1; c < tpl.cols; c++) {
+                const x = (pad + c * cw).toFixed(2);
+                lines += `<line x1="${x}" y1="${pad}" x2="${x}" y2="${h - pad}" stroke="${tpl.color}" stroke-width="${strokeWidth}"/>`;
+            }
+            for (let r = 1; r < tpl.rows; r++) {
+                const y = (pad + r * ch).toFixed(2);
+                lines += `<line x1="${pad}" y1="${y}" x2="${w - pad}" y2="${y}" stroke="${tpl.color}" stroke-width="${strokeWidth}"/>`;
+            }
+            return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <rect x="${pad}" y="${pad}" width="${iw}" height="${ih}" rx="6" fill="#FFFFFF" stroke="${tpl.color}" stroke-width="${strokeWidth + 0.5}"/>
+                ${lines}
+            </svg>`;
+        }
+
+        function setDefaultDividersForTemplate(tpl) {
+            vDividers = new Set();
+            hDividers = new Set();
+            for (let c = 1; c < tpl.cols; c++) vDividers.add(c);
+            for (let r = 1; r < tpl.rows; r++) hDividers.add(r);
+        }
+
+        function renderTemplateGallery() {
+            const container = document.getElementById('templateGroups');
+            container.innerHTML = TEMPLATE_GROUPS.map(group => {
+                const items = TEMPLATES.filter(t => t.group === group.id);
+                const cards = items.map(t => `
+                    <button type="button" class="tpl-card" data-tpl="${t.id}" style="--tpl-accent:${t.color};">
+                        <div class="tpl-preview">${buildTemplateSvg(t, 3)}</div>
+                        <div class="tpl-card-title">
+                            <span>${t.name}</span>
+                            <span class="tpl-badge">${t.cols * t.rows} espacios</span>
+                        </div>
+                        <div class="tpl-card-sub">${t.desc}</div>
+                    </button>
+                `).join('');
+                return `
+                    <div class="tpl-group" style="margin-bottom:22px;">
+                        <div class="tpl-group-header">
+                            <span class="tpl-group-dot" style="background:${group.color};"></span>
+                            <span>${group.title}</span>
+                        </div>
+                        <div class="tpl-grid">${cards}</div>
+                    </div>
+                `;
+            }).join('');
+
+            container.addEventListener('click', (e) => {
+                const card = e.target.closest('[data-tpl]');
+                if (!card) return;
+                const tpl = TEMPLATES.find(t => t.id === card.dataset.tpl);
+                if (tpl) selectTemplate(tpl, true);
+            });
+
+            quickTplRow.innerHTML = TEMPLATES.map(t =>
+                `<button type="button" class="chip" data-qtpl="${t.id}" title="${t.name}">${t.id}</button>`
+            ).join('');
+            quickTplRow.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-qtpl]');
+                if (!btn) return;
+                const tpl = TEMPLATES.find(t => t.id === btn.dataset.qtpl);
+                if (tpl && (!activeTemplate || tpl.id !== activeTemplate.id)) {
+                    selectTemplate(tpl, false);
+                }
+            });
+        }
+
+        function updateActiveTemplateUI() {
+            if (!activeTemplate) return;
+            activeTplThumb.innerHTML = buildTemplateSvg(activeTemplate, 4.5);
+            activeTplName.textContent = activeTemplate.name;
+            activeTplMeta.textContent = `${activeTemplate.cols}×${activeTemplate.rows} · ${activeTemplate.cols * activeTemplate.rows} espacios`;
+            topbarSub.textContent = `Plantilla activa: ${activeTemplate.name} (${activeTemplate.cols}×${activeTemplate.rows}) · Edita zonas y exporta PNG`;
+            quickTplRow.querySelectorAll('[data-qtpl]').forEach(btn => {
+                btn.classList.toggle('active-chip', btn.dataset.qtpl === activeTemplate.id);
+            });
+        }
+
+        function selectTemplate(tpl, skipConfirm) {
+            if (!skipConfirm && zones.length > 0 && activeTemplate && activeTemplate.id !== tpl.id) {
+                const ok = confirm(`¿Cambiar a la plantilla "${tpl.name}"? Se limpiarán las zonas actuales.`);
+                if (!ok) return;
+            }
+            activeTemplate = tpl;
+            cols = tpl.cols;
+            rows = tpl.rows;
+            zones = [];
+            selectedZoneId = null;
+            setDefaultDividersForTemplate(tpl);
+            updateActiveTemplateUI();
+
+            templateScreen.style.display = 'none';
+            editorWorkspace.style.display = 'grid';
+            editorTopActions.style.display = 'flex';
+            resizeCanvas();
+            showToast(`Plantilla "${tpl.name}" cargada`);
+        }
+
+        function showTemplateScreen() {
+            templateScreen.style.display = 'flex';
+            editorWorkspace.style.display = 'none';
+            editorTopActions.style.display = 'none';
+            topbarSub.textContent = 'Paso 1: Elige una plantilla de congelador';
+        }
+
+        function showToast(msg) {
+            toast.textContent = msg;
+            toast.style.display = 'block';
+            clearTimeout(toast._t);
+            toast._t = setTimeout(() => { toast.style.display = 'none'; }, 2800);
+        }
+
+        function familyById(id) {
+            return FAMILIES.find(f => f.id === id) || FAMILIES[0];
+        }
+
+        function initFamilyButtons() {
+            const grid = document.getElementById('familyGrid');
+            grid.innerHTML = FAMILIES.map((f, i) => `
+                <button type="button" class="fam-btn ${i === 0 ? 'active' : ''}" data-fam="${f.id}">
+                    <span class="fam-dot" style="background:${f.bg}"></span>
+                    <span>${f.name}</span>
+                </button>
+            `).join('');
+            editFamily.innerHTML = FAMILIES.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
+
+            grid.addEventListener('click', (e) => {
+                const btn = e.target.closest('.fam-btn');
+                if (!btn) return;
+                activeFamily = familyById(btn.dataset.fam);
+                grid.querySelectorAll('.fam-btn').forEach(b => b.classList.toggle('active', b === btn));
+                setTool('zone');
+            });
+        }
+
+        function setTool(tool) {
+            activeTool = tool;
+            document.querySelectorAll('[data-tool]').forEach(b => {
+                b.classList.toggle('btn-active', b.dataset.tool === tool);
+            });
+            const hints = {
+                zone: 'Arrastra sobre la cuadrícula para crear una zona de la familia seleccionada · Clic derecho para borrar.',
+                grid_v: 'Haz clic sobre cualquier línea vertical de la cuadrícula para poner o quitar una rejilla divisoria.',
+                grid_h: 'Haz clic sobre cualquier línea horizontal de la cuadrícula para poner o quitar una barra transversal.',
+                select: 'Haz clic en una zona para seleccionarla y editar su texto o familia en el panel derecho.',
+            };
+            document.getElementById('stageHint').textContent = hints[tool] || '';
+            canvas.style.cursor = tool === 'select' ? 'pointer' : 'crosshair';
+            hoverLine = null;
+            drawEditor();
+        }
+
+        function resizeCanvas() {
+            if (!activeTemplate) return;
+            // Mantener proporción realista de congelador independientemente del número de filas/columnas
+            const maxW = Math.min(820, Math.max(420, window.innerWidth - 680));
+            const maxH = Math.min(540, Math.max(320, window.innerHeight - 210));
+            let targetW = maxW;
+            let targetH = Math.round(targetW / FREEZER_ASPECT);
+            if (targetH > maxH) {
+                targetH = maxH;
+                targetW = Math.round(targetH * FREEZER_ASPECT);
+            }
+            canvas.width = targetW;
+            canvas.height = targetH;
+            cellW = canvas.width / cols;
+            cellH = canvas.height / rows;
+
+            // Recortar divisores y zonas fuera de rango si cambió la plantilla
+            vDividers = new Set([...vDividers].filter(c => c > 0 && c < cols));
+            hDividers = new Set([...hDividers].filter(r => r > 0 && r < rows));
+            zones = zones.filter(z => z.c1 < cols && z.r1 < rows).map(z => ({
+                ...z,
+                c2: Math.min(z.c2, cols - 1),
+                r2: Math.min(z.r2, rows - 1),
+            }));
+
+            drawEditor();
+            renderZoneList();
+        }
+
+        function drawPlanogramToContext(targetCtx, width, height, showEditGrid) {
+            const cw = width / cols;
+            const ch = height / rows;
+
+            targetCtx.fillStyle = '#FFFFFF';
+            targetCtx.fillRect(0, 0, width, height);
+
+            // Cuadrícula de edición y etiquetas sutiles para espacios vacíos (solo en editor, no en PNG exportado)
+            if (showEditGrid) {
+                targetCtx.strokeStyle = '#E6E3DB';
+                targetCtx.lineWidth = 1;
+                for (let c = 1; c < cols; c++) {
+                    const x = Math.round(c * cw) + 0.5;
+                    targetCtx.beginPath(); targetCtx.moveTo(x, 0); targetCtx.lineTo(x, height); targetCtx.stroke();
+                }
+                for (let r = 1; r < rows; r++) {
+                    const y = Math.round(r * ch) + 0.5;
+                    targetCtx.beginPath(); targetCtx.moveTo(0, y); targetCtx.lineTo(width, y); targetCtx.stroke();
+                }
+
+                // Número sutil de espacio en celdas vacías
+                targetCtx.save();
+                targetCtx.fillStyle = '#C9C4B8';
+                targetCtx.font = '600 13px "JetBrains Mono", monospace';
+                targetCtx.textAlign = 'center';
+                targetCtx.textBaseline = 'middle';
+                let slotIdx = 1;
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        if (!zoneAtCell(c, r)) {
+                            const cx = c * cw + cw * 0.5;
+                            const cy = r * ch + ch * 0.5;
+                            targetCtx.fillText(String(slotIdx).padStart(2, '0'), cx, cy);
+                        }
+                        slotIdx++;
+                    }
+                }
+                targetCtx.restore();
+            }
+
+            // Dibujar zonas de productos / familias
+            for (const z of zones) {
+                const fam = familyById(z.family);
+                const pad = showEditGrid ? 2 : Math.max(3, Math.round(Math.min(cw, ch) * 0.04));
+                const x = z.c1 * cw + pad;
+                const y = z.r1 * ch + pad;
+                const w = (z.c2 - z.c1 + 1) * cw - pad * 2;
+                const h = (z.r2 - z.r1 + 1) * ch - pad * 2;
+
+                targetCtx.fillStyle = fam.bg;
+                targetCtx.beginPath();
+                const rad = Math.min(10, Math.min(w, h) * 0.12);
+                targetCtx.roundRect(x, y, w, h, rad);
+                targetCtx.fill();
+
+                if (showEditGrid && z.id === selectedZoneId) {
+                    targetCtx.strokeStyle = '#FFD166';
+                    targetCtx.lineWidth = 3.5;
+                    targetCtx.stroke();
+                }
+
+                // Texto limpio y de alto contraste optimizado para OCR
+                const label = (z.label || fam.name).toUpperCase().trim();
+                const lines = label.split(/\s+/).length >= 2 && label.length > 10
+                    ? [label.split(/\s+/)[0], label.split(/\s+/).slice(1).join(' ')]
+                    : [label];
+
+                const isVertical = z.orientation === 'vertical' || (z.orientation === 'auto' && h > w * 1.45);
+                targetCtx.save();
+                targetCtx.translate(x + w * 0.5, y + h * 0.5);
+                if (isVertical) targetCtx.rotate(-Math.PI / 2);
+
+                const availW = (isVertical ? h : w) * 0.86;
+                const availH = (isVertical ? w : h) * 0.78;
+                let fontSize = Math.min(availH / (lines.length * 1.25), 42);
+                fontSize = Math.max(11, fontSize);
+
+                targetCtx.font = `700 ${fontSize}px "Instrument Sans", Arial, sans-serif`;
+                const maxLineW = Math.max(...lines.map(l => targetCtx.measureText(l).width), 1);
+                if (maxLineW > availW) {
+                    fontSize = Math.max(10, fontSize * (availW / maxLineW));
+                    targetCtx.font = `700 ${fontSize}px "Instrument Sans", Arial, sans-serif`;
+                }
+
+                targetCtx.fillStyle = fam.text;
+                targetCtx.textAlign = 'center';
+                targetCtx.textBaseline = 'middle';
+                const lineStep = fontSize * 1.18;
+                const startY = -((lines.length - 1) * lineStep) * 0.5;
+                lines.forEach((ln, idx) => {
+                    targetCtx.fillText(ln, 0, startY + idx * lineStep);
+                });
+                targetCtx.restore();
+            }
+
+            // Previsualización de arrastre
+            if (showEditGrid && isDragging && dragStartCell && dragCurrCell) {
+                const c1 = Math.min(dragStartCell.c, dragCurrCell.c);
+                const r1 = Math.min(dragStartCell.r, dragCurrCell.r);
+                const c2 = Math.max(dragStartCell.c, dragCurrCell.c);
+                const r2 = Math.max(dragStartCell.r, dragCurrCell.r);
+                targetCtx.fillStyle = activeFamily.bg + '66';
+                targetCtx.fillRect(c1 * cw, r1 * ch, (c2 - c1 + 1) * cw, (r2 - r1 + 1) * ch);
+                targetCtx.strokeStyle = activeFamily.bg;
+                targetCtx.lineWidth = 2.5;
+                targetCtx.setLineDash([6, 4]);
+                targetCtx.strokeRect(c1 * cw + 1, r1 * ch + 1, (c2 - c1 + 1) * cw - 2, (r2 - r1 + 1) * ch - 2);
+                targetCtx.setLineDash([]);
+            }
+
+            // Rejillas / divisores de canastilla
+            const divWidth = showEditGrid ? 5 : Math.max(8, Math.round(width * 0.007));
+            targetCtx.strokeStyle = '#FFFFFF';
+            targetCtx.lineWidth = divWidth + 3;
+            for (const c of vDividers) {
+                const x = c * cw;
+                targetCtx.beginPath(); targetCtx.moveTo(x, 0); targetCtx.lineTo(x, height); targetCtx.stroke();
+            }
+            for (const r of hDividers) {
+                const y = r * ch;
+                targetCtx.beginPath(); targetCtx.moveTo(0, y); targetCtx.lineTo(width, y); targetCtx.stroke();
+            }
+
+            targetCtx.strokeStyle = '#D0CDC5';
+            targetCtx.lineWidth = divWidth;
+            for (const c of vDividers) {
+                const x = c * cw;
+                targetCtx.beginPath(); targetCtx.moveTo(x, 0); targetCtx.lineTo(x, height); targetCtx.stroke();
+            }
+            for (const r of hDividers) {
+                const y = r * ch;
+                targetCtx.beginPath(); targetCtx.moveTo(0, y); targetCtx.lineTo(width, y); targetCtx.stroke();
+            }
+
+            // Indicador hover para modo rejilla
+            if (showEditGrid && hoverLine) {
+                targetCtx.strokeStyle = '#966B36';
+                targetCtx.lineWidth = 4;
+                targetCtx.setLineDash([6, 4]);
+                if (hoverLine.type === 'v') {
+                    const x = hoverLine.idx * cw;
+                    targetCtx.beginPath(); targetCtx.moveTo(x, 0); targetCtx.lineTo(x, height); targetCtx.stroke();
+                } else {
+                    const y = hoverLine.idx * ch;
+                    targetCtx.beginPath(); targetCtx.moveTo(0, y); targetCtx.lineTo(width, y); targetCtx.stroke();
+                }
+                targetCtx.setLineDash([]);
+            }
+        }
+
+        function drawEditor() {
+            drawPlanogramToContext(ctx, canvas.width, canvas.height, true);
+        }
+
+        function renderZoneList() {
+            zoneCount.textContent = zones.length;
+            if (zones.length === 0) {
+                zoneList.innerHTML = `<div style="font-size:12px; color:var(--ink-muted); padding:8px 0;">Aún no hay zonas. Arrastra sobre la cuadrícula para crear tu primer bloque.</div>`;
+            } else {
+                zoneList.innerHTML = zones.map((z, idx) => {
+                    const fam = familyById(z.family);
+                    const sel = z.id === selectedZoneId ? 'selected' : '';
+                    return `
+                        <div class="zone-item ${sel}" data-zid="${z.id}">
+                            <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                                <span class="fam-dot" style="background:${fam.bg}"></span>
+                                <div style="min-width:0;">
+                                    <div style="font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Z${String(idx + 1).padStart(2, '0')} · ${z.label}</div>
+                                    <div class="zone-meta">${z.family} · col ${z.c1 + 1}-${z.c2 + 1}, fila ${z.r1 + 1}-${z.r2 + 1}</div>
+                                </div>
+                            </div>
+                            <button class="zone-del" data-del="${z.id}" title="Eliminar">×</button>
+                        </div>`;
+                }).join('');
+            }
+
+            const selZ = zones.find(z => z.id === selectedZoneId);
+            if (selZ) {
+                selectedProps.style.display = 'flex';
+                editLabel.value = selZ.label;
+                editFamily.value = selZ.family;
+            } else {
+                selectedProps.style.display = 'none';
+            }
+        }
+
+        function getMousePos(e) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: (e.clientX - rect.left) * (canvas.width / rect.width),
+                y: (e.clientY - rect.top) * (canvas.height / rect.height),
+            };
+        }
+
+        function cellFromPos(pos) {
+            return {
+                c: Math.max(0, Math.min(cols - 1, Math.floor(pos.x / cellW))),
+                r: Math.max(0, Math.min(rows - 1, Math.floor(pos.y / cellH))),
+            };
+        }
+
+        function zoneAtCell(c, r) {
+            for (let i = zones.length - 1; i >= 0; i--) {
+                const z = zones[i];
+                if (c >= z.c1 && c <= z.c2 && r >= z.r1 && r <= z.r2) return z;
+            }
+            return null;
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            if (e.button === 2) return;
+            const pos = getMousePos(e);
+
+            if (activeTool === 'grid_v') {
+                const idx = Math.round(pos.x / cellW);
+                if (idx > 0 && idx < cols) {
+                    if (vDividers.has(idx)) vDividers.delete(idx);
+                    else vDividers.add(idx);
+                    drawEditor();
+                }
+                return;
+            }
+            if (activeTool === 'grid_h') {
+                const idx = Math.round(pos.y / cellH);
+                if (idx > 0 && idx < rows) {
+                    if (hDividers.has(idx)) hDividers.delete(idx);
+                    else hDividers.add(idx);
+                    drawEditor();
+                }
+                return;
+            }
+
+            const cell = cellFromPos(pos);
+            if (activeTool === 'select') {
+                const hit = zoneAtCell(cell.c, cell.r);
+                selectedZoneId = hit ? hit.id : null;
+                renderZoneList();
+                drawEditor();
+                return;
+            }
+
+            isDragging = true;
+            dragStartCell = cell;
+            dragCurrCell = cell;
+            drawEditor();
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            const pos = getMousePos(e);
+            if (activeTool === 'grid_v') {
+                const idx = Math.round(pos.x / cellW);
+                hoverLine = (idx > 0 && idx < cols) ? { type: 'v', idx } : null;
+                drawEditor();
+                return;
+            }
+            if (activeTool === 'grid_h') {
+                const idx = Math.round(pos.y / cellH);
+                hoverLine = (idx > 0 && idx < rows) ? { type: 'h', idx } : null;
+                drawEditor();
+                return;
+            }
+            if (!isDragging) return;
+            dragCurrCell = cellFromPos(pos);
+            drawEditor();
+        });
+
+        window.addEventListener('mouseup', () => {
+            if (!isDragging || !dragStartCell || !dragCurrCell) return;
+            isDragging = false;
+            const c1 = Math.min(dragStartCell.c, dragCurrCell.c);
+            const r1 = Math.min(dragStartCell.r, dragCurrCell.r);
+            const c2 = Math.max(dragStartCell.c, dragCurrCell.c);
+            const r2 = Math.max(dragStartCell.r, dragCurrCell.r);
+            dragStartCell = null;
+            dragCurrCell = null;
+
+            const labelTxt = inpCustomText.value.trim() || activeFamily.name;
+            // Reemplazar si ya existe una zona exactamente con el mismo rango para evitar duplicados
+            zones = zones.filter(z => !(z.c1 === c1 && z.r1 === r1 && z.c2 === c2 && z.r2 === r2));
+            const newZone = {
+                id: 'z_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+                c1, r1, c2, r2,
+                family: activeFamily.id,
+                label: labelTxt.toUpperCase(),
+                orientation: activeOrientation,
+            };
+            zones.push(newZone);
+            selectedZoneId = newZone.id;
+            renderZoneList();
+            drawEditor();
+        });
+
+        canvas.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            const cell = cellFromPos(getMousePos(e));
+            const hit = zoneAtCell(cell.c, cell.r);
+            if (hit) {
+                zones = zones.filter(z => z.id !== hit.id);
+                if (selectedZoneId === hit.id) selectedZoneId = null;
+                renderZoneList();
+                drawEditor();
+                showToast(`Zona "${hit.label}" eliminada`);
+            }
+        });
+
+        // Build High-Res PNG Canvas (lossless, 1600px wide, crisp for 100% OCR)
+        function buildExportCanvas() {
+            const innerW = 1520;
+            const innerH = Math.round(innerW / FREEZER_ASPECT);
+            const showFrame = chkMotor.checked;
+            const padX = showFrame ? 44 : 16;
+            const padTop = showFrame ? 52 : 16;
+            const padBot = showFrame ? 40 : 16;
+
+            const out = document.createElement('canvas');
+            out.width = innerW + padX * 2;
+            out.height = innerH + padTop + padBot;
+            const octx = out.getContext('2d');
+
+            octx.fillStyle = '#F2F1EC';
+            octx.fillRect(0, 0, out.width, out.height);
+
+            if (showFrame) {
+                octx.strokeStyle = '#CFCBC2';
+                octx.lineWidth = 8;
+                octx.beginPath();
+                octx.roundRect(10, 10, out.width - 20, out.height - 20, 26);
+                octx.stroke();
+
+                // Barra MOTOR arriba a la derecha
+                const mw = Math.round(out.width * 0.28);
+                octx.fillStyle = '#8E8B84';
+                octx.fillRect(out.width - mw - 44, 10, mw, 30);
+                octx.fillStyle = '#FFFFFF';
+                octx.font = '700 16px "JetBrains Mono", monospace';
+                octx.textAlign = 'center';
+                octx.textBaseline = 'middle';
+                octx.fillText('MOTOR', out.width - mw * 0.5 - 44, 25);
+            }
+
+            octx.save();
+            octx.translate(padX, padTop);
+            drawPlanogramToContext(octx, innerW, innerH, false);
+            octx.restore();
+            return out;
+        }
+
+        // Export PNG
+        document.getElementById('btnExportPng').addEventListener('click', () => {
+            if (zones.length === 0) { showToast('Primero dibuja al menos una zona.'); return; }
+            const out = buildExportCanvas();
+            const a = document.createElement('a');
+            const serie = (document.getElementById('inpSerie').value.trim() || 'DEFAULT').replace(/[^a-zA-Z0-9_-]/g, '');
+            const tplId = activeTemplate ? activeTemplate.id : `${cols}x${rows}`;
+            a.download = `planograma_${serie}_${tplId}.png`;
+            a.href = out.toDataURL('image/png');
+            a.click();
+            showToast('PNG exportado en alta resolución (ideal para Esquema OCR)');
+        });
+
+        // Export JSON (exact normalized [0,1] coordinates)
+        document.getElementById('btnExportJson').addEventListener('click', () => {
+            if (zones.length === 0) { showToast('Primero dibuja al menos una zona.'); return; }
+            const serie = document.getElementById('inpSerie').value.trim() || 'DEFAULT';
+            const payload = {
+                numero_serie: serie,
+                plantilla: activeTemplate ? activeTemplate.id : `${cols}x${rows}`,
+                modo_extraccion: 'editor_plantilla',
+                grid: { cols, rows, v_dividers: [...vDividers].sort((a,b)=>a-b), h_dividers: [...hDividers].sort((a,b)=>a-b) },
+                total_zonas: zones.length,
+                zonas: zones.map((z, i) => ({
+                    id: `Z${String(i + 1).padStart(2, '0')}`,
+                    bbox_norm: [
+                        Number((z.c1 / cols).toFixed(5)),
+                        Number((z.r1 / rows).toFixed(5)),
+                        Number(((z.c2 + 1) / cols).toFixed(5)),
+                        Number(((z.r2 + 1) / rows).toFixed(5)),
+                    ],
+                    sku_esperado: z.label,
+                    familia_esperada: z.family,
+                })),
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `planograma_${serie}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('JSON de planograma exportado');
+        });
+
+        // Print / PDF
+        document.getElementById('btnPrintPdf').addEventListener('click', () => {
+            window.print();
+        });
+
+        // Send directly to running MVP Backend (:8002)
+        document.getElementById('btnSendBackend').addEventListener('click', async () => {
+            if (zones.length === 0) { showToast('Primero dibuja al menos una zona.'); return; }
+            const out = buildExportCanvas();
+            const serie = document.getElementById('inpSerie').value.trim() || 'DEFAULT';
+            out.toBlob(async (blob) => {
+                const fd = new FormData();
+                fd.append('file', blob, `planograma_${serie}.png`);
+                fd.append('numero_serie', serie);
+                fd.append('modo_extraccion', 'esquematico');
+                try {
+                    showToast('Enviando planograma al backend MVP (:8002)…');
+                    const res = await fetch('http://localhost:8002/planogram/reference', { method: 'POST', body: fd });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.detail || 'Error del backend');
+                    showToast(`Cargado en MVP: ${data.planograma.total_zonas} zonas activas para Serie ${serie}`);
+                } catch (err) {
+                    showToast(`No se pudo conectar a localhost:8002 (${err.message})`);
+                }
+            }, 'image/png');
+        });
+
+        // Controls Listeners
+        document.getElementById('btnBackTemplates').addEventListener('click', showTemplateScreen);
+        document.getElementById('btnChangeTemplate').addEventListener('click', showTemplateScreen);
+        document.getElementById('btnRestoreGrids').addEventListener('click', () => {
+            if (!activeTemplate) return;
+            setDefaultDividersForTemplate(activeTemplate);
+            drawEditor();
+            showToast('Divisiones de la plantilla restauradas');
+        });
+        document.getElementById('btnClearGrids').addEventListener('click', () => { vDividers.clear(); hDividers.clear(); drawEditor(); });
+
+        document.querySelectorAll('[data-tool]').forEach(btn => {
+            btn.addEventListener('click', () => setTool(btn.dataset.tool));
+        });
+
+        document.getElementById('orientRow').addEventListener('click', (e) => {
+            const btn = e.target.closest('.chip');
+            if (!btn) return;
+            activeOrientation = btn.dataset.orient;
+            document.querySelectorAll('#orientRow .chip').forEach(b => {
+                b.style.background = b === btn ? 'var(--brand)' : '';
+                b.style.color = b === btn ? '#fff' : '';
+            });
+        });
+
+        chkMotor.addEventListener('change', () => {
+            motorBar.style.display = chkMotor.checked ? 'flex' : 'none';
+        });
+
+        document.getElementById('btnClearAll').addEventListener('click', () => {
+            zones = [];
+            selectedZoneId = null;
+            renderZoneList();
+            drawEditor();
+        });
+
+        zoneList.addEventListener('click', (e) => {
+            const del = e.target.closest('[data-del]');
+            if (del) {
+                e.stopPropagation();
+                zones = zones.filter(z => z.id !== del.dataset.del);
+                if (selectedZoneId === del.dataset.del) selectedZoneId = null;
+                renderZoneList();
+                drawEditor();
+                return;
+            }
+            const item = e.target.closest('[data-zid]');
+            if (item) {
+                selectedZoneId = item.dataset.zid;
+                renderZoneList();
+                drawEditor();
+            }
+        });
+
+        editLabel.addEventListener('input', () => {
+            const z = zones.find(x => x.id === selectedZoneId);
+            if (!z) return;
+            z.label = editLabel.value.toUpperCase();
+            renderZoneList();
+            drawEditor();
+        });
+        editFamily.addEventListener('change', () => {
+            const z = zones.find(x => x.id === selectedZoneId);
+            if (!z) return;
+            z.family = editFamily.value;
+            renderZoneList();
+            drawEditor();
+        });
+        document.getElementById('btnDeleteZone').addEventListener('click', () => {
+            if (!selectedZoneId) return;
+            zones = zones.filter(z => z.id !== selectedZoneId);
+            selectedZoneId = null;
+            renderZoneList();
+            drawEditor();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+            if ((e.key === 'Delete' || e.key === 'Backspace') && selectedZoneId) {
+                zones = zones.filter(z => z.id !== selectedZoneId);
+                selectedZoneId = null;
+                renderZoneList();
+                drawEditor();
+            }
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // Iniciar en la pantalla de selección de plantillas
+        initFamilyButtons();
+        renderTemplateGallery();
+        showTemplateScreen();
+    </script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+{
+  "numero_serie": "planograma_5x1",
+  "modo_extraccion": "plantilla_rejillas",
+  "ancho_ref": 1608,
+  "alto_ref": 1042,
+  "marco_ref": [
+    23.3,
+    13.5,
+    1584.7,
+    1028.5
+  ],
+  "grid": {
+    "cols": 5,
+    "rows": 1,
+    "v_dividers_norm": [
+      0.20797,
+      0.40266,
+      0.59734,
+      0.79203
+    ],
+    "h_dividers_norm": []
+  },
+  "total_zonas": 5,
+  "familias": {
+    "MORDISKO": 1,
+    "PALETA": 1,
+    "MAGNUM": 1,
+    "CORNETTO": 1,
+    "BOTE": 1
+  },
+  "tiene_familias": true,
+  "zonas": [
+    {
+      "id": "Z01",
+      "fila": 0,
+      "columna": 0,
+      "bbox_norm": [
+        0.0,
+        0.0,
+        0.20797,
+        1.0
+      ],
+      "cx_norm": 0.10398,
+      "cy_norm": 0.5,
+      "sku_esperado": "MORDISKO",
+      "texto_esquema": "MORDISKO",
+      "familia_esperada": "MORDISKO",
+      "confianza_ref": 1.0
+    },
+    {
+      "id": "Z02",
+      "fila": 0,
+      "columna": 1,
+      "bbox_norm": [
+        0.20797,
+        0.0,
+        0.40266,
+        1.0
+      ],
+      "cx_norm": 0.30532,
+      "cy_norm": 0.5,
+      "sku_esperado": "PALETA",
+      "texto_esquema": "PALETA",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 1.0
+    },
+    {
+      "id": "Z03",
+      "fila": 0,
+      "columna": 2,
+      "bbox_norm": [
+        0.40266,
+        0.0,
+        0.59734,
+        1.0
+      ],
+      "cx_norm": 0.5,
+      "cy_norm": 0.5,
+      "sku_esperado": "MAGNUM",
+      "texto_esquema": "MAGNUM",
+      "familia_esperada": "MAGNUM",
+      "confianza_ref": 1.0
+    },
+    {
+      "id": "Z04",
+      "fila": 0,
+      "columna": 3,
+      "bbox_norm": [
+        0.59734,
+        0.0,
+        0.79203,
+        1.0
+      ],
+      "cx_norm": 0.69468,
+      "cy_norm": 0.5,
+      "sku_esperado": "CORNETTO",
+      "texto_esquema": "CORNETTO",
+      "familia_esperada": "CORNETTO",
+      "confianza_ref": 1.0
+    },
+    {
+      "id": "Z05",
+      "fila": 0,
+      "columna": 4,
+      "bbox_norm": [
+        0.79203,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "cx_norm": 0.89602,
+      "cy_norm": 0.5,
+      "sku_esperado": "BOTE",
+      "texto_esquema": "BOTE",
+      "familia_esperada": "BOTE",
+      "confianza_ref": 1.0
+    }
+  ],
+  "archivo_referencia": "planograma_5x1.png",
+  "origen": "carpeta_referencias"
+}

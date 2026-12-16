@@ -1,47 +1,36 @@
-# Magnum stock detector model
+# Magnum Freezer Audit
 
-This is a tool to improve and test computer vision model for magnum ice cream company
----
+Sistema de visión por computadora para auditoría de congeladores comerciales: estima inventario apilado mediante profundidad monocular y verifica el cumplimiento de planograma por familia/categoría.
 
-## 🛠 Project Architecture
+![Arquitectura Serverless AWS](images_readme/arquitectura_aws_serverless.jpg)
 
-This repository is structured into three main component directories:
+## Estructura del repositorio
 
-```text
-.
-├── 📁 01_yolo_detection_training/     # YOLO Object Detection Training Pipeline
-├── 📁 02_yolo_segmentation_training/  # YOLO Instance Segmentation Training Pipeline
-└── 📁 03_MVP/           # Tool to test and improve model
+| Carpeta | Propósito | Documentación |
+| :--- | :--- | :--- |
+| `MVP/` | Aplicación web y backend FastAPI en producción/local | [MVP/README.md](MVP/README.md) |
+| `MVP/backend/` | API REST, inferencia YOLO/Depth Anything y motor de planogramas | [MVP/backend/README.md](MVP/backend/README.md) |
+| `planogram_builder/` | Editor HTML interactivo para diseñar plantillas de planograma (`3×1` a `5×3`) | [planogram_builder/README.md](planogram_builder/README.md) |
+| `YOLO_detection_train/` | Entrenamiento del detector de productos (`YOLOv8-OBB`) y auto-etiquetador | [YOLO_detection_train/README.md](YOLO_detection_train/README.md) |
+| `segmentation_train/` | Dataset y entrenamiento del segmentador de rejillas (`YOLOv8-Seg`) | [segmentation_train/README.md](segmentation_train/README.md) |
+| `presentation/` | Material de presentación y recursos gráficos | [presentation/README.md](presentation/README.md) |
+| `images_readme/` | Diagramas de arquitectura usados en documentación | — |
+
+## Pipeline de auditoría
+
+1. **Detección de productos (`best.pt`, YOLOv8n-OBB):** identifica los SKUs visibles en la capa superior (`conf=0.40`).
+2. **Segmentación de rejillas (`segmentation.pt`, YOLOv8n-Seg):** segmenta barrotes y divisores estructurales de las canastillas (`conf=0.10`).
+3. **Profundidad monocular (`Depth-Anything-V2-Small-hf`):** genera dos mapas en lote (imagen original y polígonos de canastilla) y ajusta un plano 3D coplanar robusto sobre los barrotes (`percentil 15`) para calibrar la altura de referencia.
+4. **Estimación de inventario (`cKDTree` k-NN, `k=3`):** compara la profundidad de cada producto contra la referencia de rejilla más cercana (`max(0, prof_sku - prof_rejilla)`) y aplica las reglas de capacidad/paso por serie (`config.py`).
+5. **Cumplimiento de planograma:** detecta la cuadrícula real de rejillas inclinadas (`x = m·y + b`), selecciona automáticamente la plantilla más parecida en `MVP/backend/static/planograms/referencias/` y evalúa el acomodo por familia (`MAGNUM`, `MORDISKO`, `PALETA`, `CORNETTO`, `BOTE`).
+
+## Inicio rápido
+
+```powershell
+cd MVP\backend
+.\.venv\Scripts\python.exe -m uvicorn main:app --host 0.0.0.0 --port 8000
 ```
-----
 
-## 📂 Module Descriptions
-
-### 1. `01_yolo_detection_training/`
-Contains the scripts, configuration files, and dataset processing utilities required to train and evaluate the **YOLO Object Detection Model**. 
-* **Purpose:** Identifies and locates individual product SKUs (bounding boxes) within commercial freezers.
-
-### 2. `02_yolo_segmentation_training/`
-Contains the training pipeline for the **YOLO Instance Segmentation Model**.
-* **Purpose:** Generates precise pixel-level masks for structural elements inside the freezer (such as grid dividers, baskets, lanes, and shelves). These masks define spatial boundaries used for depth calibration.
-
-### 3. `03_MVP/`
-The core client-facing application and testing suite built using **FastAPI** (Backend) and **Flet** (Frontend UI).
-
-
----
-
-## 🚀 Key Features
-
-* **3D Depth-Based Inventory Estimation:** Combines 2D object detection with 3D depth maps to estimate hidden or stacked items behind visible stock.
-* **Granular SKU Analytics:** Generates both high-level aggregated inventory totals and individual detection metrics.
-* **Interactive Dashboard:** Dark-themed UI for uploading imagery, previewing bounding boxes, viewing segmentation polygons, and auditing depth maps in real time.
-
----
-
-## 💻 Tech Stack
-
-* **Computer Vision & ML:** Ultralytics YOLO (Detection & Segmentation), Hugging Face Transformers (`Depth Anything V2`), OpenCV, PyTorch.
-* **Data Processing:** SciPy (`cKDTree` for spatial $k$-NN search), NumPy, Pillow.
-* **Backend:** FastAPI, Uvicorn.
-* **Frontend UI:** Flet (Flutter for Python).
+- **Interfaz web:** `http://localhost:8000`
+- **Documentación OpenAPI:** `http://localhost:8000/docs`
+- **Health check:** `http://localhost:8000/health`

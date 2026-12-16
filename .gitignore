@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Training caches
+*.cache
+
+# Large local weights (exceed GitHub 100MB limit)
+MVP/backend/weights/
+
+# OS
+.DS_Store
+Thumbs.db

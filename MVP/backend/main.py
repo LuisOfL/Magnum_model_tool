@@ -1,41 +1,89 @@
-import base64
+"""
+API FastAPI de auditoría de congeladores (Smart Freezer Audit).
+
+Endpoints principales:
+- GET  /                         -> Interfaz web (MVP/index.html)
+- GET  /health                   -> Estado del servicio
+- POST /predict                  -> Auditoría completa de imagen o video (stock + profundidad + planograma)
+- GET  /planograms               -> Lista y sincroniza las plantillas en static/planograms/referencias/
+- GET  /planogram/{numero_serie} -> Consulta el planograma guardado de una serie
+- POST /planogram/reference      -> Registra una nueva imagen de referencia (esquemática OCR o foto YOLO)
+- DELETE /planogram/{serie}      -> Elimina la plantilla y su imagen de referencia
+- GET  /videos/{video_filename}  -> Descarga de videos procesados
+"""
+
 import io
+import logging
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict
 
 import cv2
 import numpy as np
-from fastapi import FastAPI, File, HTTPException, UploadFile, Form
+import torch
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
-from starlette.concurrency import run_in_threadpool
 from PIL import Image, ImageOps
+from starlette.concurrency import run_in_threadpool
 
 from config import REJILLA_KEYWORDS
-from models import model, seg_model, YOLO_DEVICE, CLASS_NAMES
-from rules import resolver_capacidad_sku, resolver_paso_profundidad
 from depth_utils import (
     calcular_mapa_profundidad_cm,
-    extraer_profundidad_bbox,
-    extraer_coordenadas_rejillas,
-    obtener_profundidad_rejilla_knn_pura,
-    construir_imagen_poligonos_rejillas,
+    calcular_mapas_profundidad_cm_lote,
     calibrar_mapa_profundidad_plano,
+    construir_imagen_poligonos_rejillas,
+    extraer_coordenadas_rejillas,
+    extraer_profundidad_bbox,
+    obtener_profundidad_rejilla_knn_pura,
 )
-from video_utils import crear_panoramica_desde_video, procesar_video_con_modelos
+from inference_utils import (
+    depth_to_inferno_bgr,
+    encode_bgr_jpeg_b64,
+    estimar_inventario_productos,
+    extraer_productos_yolo,
+    extraer_rejillas_yolo,
+)
+from models import CLASS_NAMES, YOLO_DEVICE, model, seg_model
+from planogram_utils import (
+    cargar_planograma,
+    carpeta_referencias,
+    crear_mapa_planograma,
+    eliminar_planograma,
+    evaluar_planograma,
+    guardar_planograma,
+    inferir_grid_de_planograma,
+    renderizar_mapa_referencia_bgr,
+    seleccionar_planograma_mas_parecido,
+    sincronizar_carpeta_referencias,
+)
+from rules import resolver_capacidad_sku, resolver_paso_profundidad
+from schematic_planogram import extraer_planograma_esquematico
+from video_utils import procesar_video_con_modelos
+
+logger = logging.getLogger("freezer_audit")
+if not logger.handlers:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 
 app = FastAPI(title="Smart Freezer Audit API - Profundidad Métrica (cm)")
 
-BUILD = "v6-video-stream-models"
+BUILD = "v8-planogram-family-auto-template"
+DET_CONF_THRESH = 0.40
+SEG_CONF_THRESH = 0.10
+IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
+VIDEO_EXTS = (".mp4", ".avi", ".mov", ".webm", ".mkv")
 
 CARPETA_PROYECTO = Path(__file__).resolve().parent
 INDEX_HTML = CARPETA_PROYECTO / "index.html"
 if not INDEX_HTML.exists() and (CARPETA_PROYECTO.parent / "index.html").exists():
     INDEX_HTML = CARPETA_PROYECTO.parent / "index.html"
+
 CARPETA_VIDEOS = CARPETA_PROYECTO / "static" / "videos"
 CARPETA_VIDEOS.mkdir(parents=True, exist_ok=True)
 
-# Configuración de CORS para permitir solicitudes desde el frontend
+CARPETA_PLANOGRAMAS = CARPETA_PROYECTO / "static" / "planograms"
+CARPETA_PLANOGRAMAS.mkdir(parents=True, exist_ok=True)
+CARPETA_REFERENCIAS = carpeta_referencias(CARPETA_PLANOGRAMAS)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -44,27 +92,290 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+def _cargar_pil_rgb(file_bytes: bytes) -> Image.Image:
+    return ImageOps.exif_transpose(Image.open(io.BytesIO(file_bytes))).convert("RGB")
+
+
+def _evaluar_planograma_automatico(
+    pil_img: Image.Image,
+    productos: list,
+    rejillas: list,
+    ancho: int,
+    alto: int,
+    numero_serie: str,
+) -> Dict | None:
+    """Sincroniza plantillas de referencia, elige la más parecida por rejillas y evalúa cumplimiento."""
+    plantillas = sincronizar_carpeta_referencias(CARPETA_PLANOGRAMAS, extraer_planograma_esquematico)
+    if not plantillas:
+        return None
+
+    planograma_ref, match_info = seleccionar_planograma_mas_parecido(
+        plantillas=plantillas,
+        rejillas=rejillas,
+        productos=productos,
+        ancho=ancho,
+        alto=alto,
+        numero_serie_preferida=numero_serie,
+    )
+    if planograma_ref is None or not planograma_ref.get("zonas"):
+        return None
+
+    orig_bgr = cv2.cvtColor(np.asarray(pil_img), cv2.COLOR_RGB2BGR)
+    res_plano, vis_fam_bgr = evaluar_planograma(
+        img_bgr=orig_bgr,
+        productos=productos,
+        rejillas=rejillas,
+        planograma=planograma_ref,
+        match_info=match_info,
+    )
+    res_plano["imagen_familia_base64"] = encode_bgr_jpeg_b64(vis_fam_bgr)
+
+    archivo_ref = planograma_ref.get("archivo_referencia")
+    if archivo_ref:
+        res_plano["archivo_referencia"] = archivo_ref
+        ref_path = CARPETA_REFERENCIAS / Path(archivo_ref).name
+        if ref_path.is_file():
+            try:
+                ref_data = np.fromfile(str(ref_path), dtype=np.uint8)
+                ref_img_bgr = cv2.imdecode(ref_data, cv2.IMREAD_COLOR)
+                if ref_img_bgr is not None:
+                    res_plano["imagen_referencia_base64"] = encode_bgr_jpeg_b64(ref_img_bgr)
+            except Exception as err:
+                logger.warning("No se pudo cargar imagen de referencia %s: %s", ref_path.name, err)
+
+    return res_plano
+
+
+def _procesar_imagen_con_modelos(file_bytes: bytes, numero_serie: str) -> Dict:
+    pil_img = _cargar_pil_rgb(file_bytes)
+    ancho, alto = pil_img.size
+
+    # 1. Detección de productos (OBB) y 2. Segmentación de rejillas
+    with torch.inference_mode():
+        resultado = model(pil_img, conf=DET_CONF_THRESH, device=YOLO_DEVICE, verbose=False)[0]
+        resultado_seg = seg_model(
+            pil_img,
+            conf=SEG_CONF_THRESH,
+            device=YOLO_DEVICE,
+            retina_masks=True,
+            verbose=False,
+        )[0]
+
+    productos = extraer_productos_yolo(resultado, model, CLASS_NAMES, id_prefix="det")
+    rejillas = extraer_rejillas_yolo(
+        resultado_seg, seg_model, REJILLA_KEYWORDS, ancho, alto, id_prefix="seg", incluir_mascaras=True
+    )
+    logger.info("[%s] productos=%d rejillas=%d", BUILD, len(productos), len(rejillas))
+
+    # 3 & 4. Polígonos de rejilla + mapas de profundidad en lote + calibración de plano 3D
+    pil_img_poligonos, poligonos_rejilla = construir_imagen_poligonos_rejillas(pil_img, rejillas)
+    depth_cm, depth_plano_raw = calcular_mapas_profundidad_cm_lote([pil_img, pil_img_poligonos])
+    depth_plano_cm = calibrar_mapa_profundidad_plano(
+        depth_plano_raw=depth_plano_raw,
+        depth_cm_orig=depth_cm,
+        rejillas=rejillas,
+        poligonos=poligonos_rejilla,
+    )
+
+    # 5 & 6. Índice espacial k-NN + estimación de stock
+    knn_data = extraer_coordenadas_rejillas(rejillas, ancho, alto)
+    detalle_detecciones, resumen_por_sku = estimar_inventario_productos(
+        productos=productos,
+        depth_cm=depth_cm,
+        depth_plano_cm=depth_plano_cm,
+        knn_data=knn_data,
+        resolver_capacidad=lambda sku: resolver_capacidad_sku(sku, numero_serie=numero_serie),
+        resolver_paso=lambda sku: resolver_paso_profundidad(sku, numero_serie=numero_serie),
+    )
+
+    # Visualizaciones (escala compartida entre mapa de SKUs y plano de rejilla)
+    imagen_base64 = encode_bgr_jpeg_b64(resultado.plot(boxes=True, masks=False))
+    imagen_seg_base64 = encode_bgr_jpeg_b64(
+        resultado_seg.plot(boxes=False, masks=True, labels=False, probs=False)
+    )
+    vis_min = float(min(depth_cm.min(), depth_plano_cm.min()))
+    vis_max = float(max(depth_cm.max(), depth_plano_cm.max()))
+    imagen_depth_base64 = encode_bgr_jpeg_b64(depth_to_inferno_bgr(depth_cm, vis_min, vis_max))
+    imagen_plano_base64 = encode_bgr_jpeg_b64(depth_to_inferno_bgr(depth_plano_cm, vis_min, vis_max))
+    poligonos_bgr = cv2.cvtColor(np.asarray(pil_img_poligonos), cv2.COLOR_RGB2BGR)
+    imagen_poligonos_base64 = encode_bgr_jpeg_b64(poligonos_bgr)
+
+    # 7. Evaluación de Planograma por Familia / Categoría
+    planograma_resultado = _evaluar_planograma_automatico(
+        pil_img=pil_img,
+        productos=productos,
+        rejillas=rejillas,
+        ancho=ancho,
+        alto=alto,
+        numero_serie=numero_serie,
+    )
+
+    return {
+        "status": "success",
+        "tipo": "image",
+        "build": BUILD,
+        "imagen_base64": imagen_base64,
+        "imagen_seg_base64": imagen_seg_base64,
+        "imagen_depth_base64": imagen_depth_base64,
+        "imagen_plano_base64": imagen_plano_base64,
+        "imagen_poligonos_base64": imagen_poligonos_base64,
+        "detecciones": list(resumen_por_sku.values()),
+        "detalle_detecciones": detalle_detecciones,
+        "total_skus_detectados": len(productos),
+        "total_rejillas_detectadas": len(rejillas),
+        "planograma": planograma_resultado,
+    }
+
+
+def _crear_planograma_desde_imagen(
+    file_bytes: bytes,
+    numero_serie: str,
+    modo_extraccion: str = "esquematico",
+    filename: str = "referencia.png",
+) -> Dict:
+    pil_img = _cargar_pil_rgb(file_bytes)
+    ancho, alto = pil_img.size
+    orig_bgr = cv2.cvtColor(np.asarray(pil_img), cv2.COLOR_RGB2BGR)
+
+    ext = Path(filename or "referencia.png").suffix.lower()
+    if ext not in IMAGE_EXTS:
+        ext = ".png"
+    serie_limpia = (numero_serie or "DEFAULT").strip() or "DEFAULT"
+    ref_img_path = CARPETA_REFERENCIAS / f"{serie_limpia}{ext}"
+    ref_img_path.write_bytes(file_bytes)
+
+    if modo_extraccion == "esquematico":
+        planograma = extraer_planograma_esquematico(orig_bgr, numero_serie=serie_limpia)
+        planograma["archivo_referencia"] = ref_img_path.name
+        planograma["origen"] = "upload"
+        guardar_planograma(CARPETA_PLANOGRAMAS, planograma)
+        mapa_bgr = renderizar_mapa_referencia_bgr(orig_bgr, planograma)
+        return {
+            "status": "success",
+            "planograma": planograma,
+            "imagen_mapa_base64": encode_bgr_jpeg_b64(mapa_bgr),
+        }
+
+    with torch.inference_mode():
+        resultado = model(
+            pil_img, conf=DET_CONF_THRESH, iou=0.45, agnostic_nms=True, device=YOLO_DEVICE, verbose=False
+        )[0]
+        resultado_seg = seg_model(
+            pil_img, conf=SEG_CONF_THRESH, device=YOLO_DEVICE, retina_masks=False, verbose=False
+        )[0]
+
+    productos = extraer_productos_yolo(resultado, model, CLASS_NAMES, id_prefix="ref")
+    rejillas = extraer_rejillas_yolo(
+        resultado_seg, seg_model, REJILLA_KEYWORDS, ancho, alto, id_prefix="ref_seg", incluir_mascaras=False
+    )
+    if not productos:
+        raise ValueError("No se detectaron productos en la imagen de referencia para construir el mapa.")
+
+    planograma = crear_mapa_planograma(
+        productos=productos,
+        rejillas=rejillas,
+        ancho=ancho,
+        alto=alto,
+        numero_serie=serie_limpia,
+    )
+    planograma["archivo_referencia"] = ref_img_path.name
+    planograma["origen"] = "upload"
+    guardar_planograma(CARPETA_PLANOGRAMAS, planograma)
+
+    mapa_bgr = renderizar_mapa_referencia_bgr(orig_bgr, planograma)
+    return {
+        "status": "success",
+        "planograma": planograma,
+        "imagen_mapa_base64": encode_bgr_jpeg_b64(mapa_bgr),
+    }
+
+
 @app.get("/", include_in_schema=False)
 @app.get("", include_in_schema=False)
 @app.get("/index.html", include_in_schema=False)
 async def frontend():
     if not INDEX_HTML.exists():
-        raise HTTPException(
-            status_code=404,
-            detail=f"No se encontró index.html en {INDEX_HTML}",
-        )
+        raise HTTPException(status_code=404, detail=f"No se encontró index.html en {INDEX_HTML}")
     return FileResponse(INDEX_HTML, media_type="text/html")
+
 
 @app.get("/health", include_in_schema=False)
 async def health():
     return {"status": "ok"}
 
+
+@app.get("/planograms")
+async def list_planograms():
+    plantillas = await run_in_threadpool(
+        sincronizar_carpeta_referencias,
+        CARPETA_PLANOGRAMAS,
+        extraer_planograma_esquematico,
+    )
+    resumen = [
+        {
+            "numero_serie": p.get("numero_serie", "DEFAULT"),
+            "archivo_referencia": p.get("archivo_referencia"),
+            "modo_extraccion": p.get("modo_extraccion", "esquematico"),
+            "grid": inferir_grid_de_planograma(p),
+            "total_zonas": p.get("total_zonas", len(p.get("zonas", []))),
+            "familias": p.get("familias", {}),
+            "tiene_familias": p.get("tiene_familias", True),
+        }
+        for p in plantillas
+    ]
+    return {
+        "carpeta_referencias": str(CARPETA_REFERENCIAS),
+        "total": len(resumen),
+        "plantillas": resumen,
+    }
+
+
+@app.get("/planogram/{numero_serie}")
+async def get_planogram(numero_serie: str):
+    planograma = cargar_planograma(CARPETA_PLANOGRAMAS, numero_serie)
+    return {"exists": planograma is not None, "planograma": planograma}
+
+
+@app.delete("/planogram/{numero_serie}")
+async def delete_planogram(numero_serie: str):
+    return {"status": "ok", "deleted": eliminar_planograma(CARPETA_PLANOGRAMAS, numero_serie)}
+
+
+@app.post("/planogram/reference")
+@app.post("/planogram/reference/")
+async def upload_planogram_reference(
+    file: UploadFile = File(...),
+    numero_serie: str = Form("DEFAULT"),
+    modo_extraccion: str = Form("esquematico"),
+):
+    content_type = file.content_type or ""
+    filename = (file.filename or "").lower()
+    if not (content_type.startswith("image/") or filename.endswith(IMAGE_EXTS)):
+        raise HTTPException(status_code=400, detail="La imagen de referencia debe ser un archivo de imagen válido.")
+    try:
+        file_bytes = await file.read()
+        return await run_in_threadpool(
+            _crear_planograma_desde_imagen,
+            file_bytes,
+            numero_serie,
+            modo_extraccion,
+            file.filename or "referencia.png",
+        )
+    except ValueError as err:
+        raise HTTPException(status_code=422, detail=str(err)) from err
+    except Exception as error:
+        raise HTTPException(status_code=500, detail=f"Error al generar mapa de planograma: {error}") from error
+
+
 @app.get("/videos/{video_filename}")
 async def get_video(video_filename: str):
-    video_path = CARPETA_VIDEOS / video_filename
-    if not video_path.exists():
+    safe_name = Path(video_filename).name
+    video_path = CARPETA_VIDEOS / safe_name
+    if not video_path.is_file():
         raise HTTPException(status_code=404, detail="Video no encontrado")
     return FileResponse(video_path, media_type="video/mp4")
+
 
 @app.post("/predict")
 @app.post("/predict/")
@@ -72,24 +383,21 @@ async def get_video(video_filename: str):
 @app.post("/{full_path:path}/predict/")
 async def predict(
     file: UploadFile = File(...),
-    numero_serie: str = Form("DEFAULT")
+    numero_serie: str = Form("DEFAULT"),
 ):
     content_type = file.content_type or ""
     filename = (file.filename or "").lower()
-    es_video = content_type.startswith("video/") or filename.endswith((".mp4", ".avi", ".mov", ".webm", ".mkv"))
-    es_imagen = content_type.startswith("image/") or filename.endswith((".jpg", ".jpeg", ".png", ".webp", ".bmp"))
+    es_video = content_type.startswith("video/") or filename.endswith(VIDEO_EXTS)
+    es_imagen = content_type.startswith("image/") or filename.endswith(IMAGE_EXTS)
 
     if not (es_video or es_imagen):
         raise HTTPException(status_code=400, detail="El archivo debe ser una imagen o video válido.")
 
     try:
         file_bytes = await file.read()
-        
+
         if es_video:
-            # Control de frames adaptativo: 50 en GPU o 25 en CPU para responder en < 60 segundos
             limite_frames = 50 if YOLO_DEVICE == 0 else 25
-            
-            # Ejecutar en threadpool desacoplado para no bloquear el loop HTTP ni provocar timeout
             resultado_video = await run_in_threadpool(
                 procesar_video_con_modelos,
                 video_bytes=file_bytes,
@@ -110,216 +418,10 @@ async def predict(
             resultado_video["build"] = BUILD
             return resultado_video
 
-        # Procesar la imagen normalmente
-        pil_img = ImageOps.exif_transpose(
-            Image.open(io.BytesIO(file_bytes))
-        ).convert("RGB")
-            
-        ancho, alto = pil_img.size
-
-        # 1. Detección principal (Bounding Boxes / OBB de productos)
-        resultado = model(pil_img, conf=0.25, device=YOLO_DEVICE)[0]
-
-        # 2. Segmentación (Polígonos/Máscaras de rejilla)
-        resultado_seg = seg_model(
-            pil_img, 
-            conf=0.10, 
-            device=YOLO_DEVICE,
-            retina_masks=True
-        )[0]
-
-        productos = []
-        rejillas = []
-
-        cajas_det = resultado.obb if getattr(resultado, "obb", None) is not None else resultado.boxes
-
-        if cajas_det is not None and len(cajas_det) > 0:
-            ids_cls = cajas_det.cls.cpu().numpy().astype(int)
-            confs = cajas_det.conf.cpu().numpy()
-            xyxys = cajas_det.xyxy.cpu().numpy() 
-
-            for indice in range(len(ids_cls)):
-                clase_id = int(ids_cls[indice])
-                nombre = CLASS_NAMES.get(
-                    clase_id,
-                    model.names.get(clase_id, f"Clase_{clase_id}"),
-                )
-                x1, y1, x2, y2 = map(float, xyxys[indice])
-                productos.append({
-                    "id_deteccion": f"det_{indice + 1}",
-                    "nombre": nombre,
-                    "x1": x1, "y1": y1, "x2": x2, "y2": y2,
-                    "x_centro": (x1 + x2) / 2.0,
-                    "y_centro": (y1 + y2) / 2.0,
-                    "confianza": float(confs[indice]),
-                })
-
-        if resultado_seg.boxes is not None:
-            masks = resultado_seg.masks.data.cpu().numpy() if resultado_seg.masks is not None else None
-            
-            for indice, box in enumerate(resultado_seg.boxes):
-                clase_id = int(box.cls[0].item())
-                nombre = seg_model.names.get(clase_id, f"Clase_{clase_id}")
-                
-                es_rejilla = any(k in nombre.lower() for k in REJILLA_KEYWORDS) or len(seg_model.names) == 1
-                
-                if es_rejilla:
-                    x1, y1, x2, y2 = map(float, box.xyxy[0].tolist())
-                    mask = masks[indice] if masks is not None and indice < len(masks) else None
-                    
-                    if mask is not None and mask.shape != (alto, ancho):
-                        mask = cv2.resize(mask, (ancho, alto), interpolation=cv2.INTER_NEAREST)
-
-                    rejillas.append({
-                        "id_deteccion": f"seg_{indice + 1}",
-                        "nombre": nombre,
-                        "x1": x1, "y1": y1, "x2": x2, "y2": y2,
-                        "x_centro": (x1 + x2) / 2.0,
-                        "y_centro": (y1 + y2) / 2.0,
-                        "confianza": float(box.conf[0].item()),
-                        "mask": mask
-                    })
-
-        print(f"[{BUILD}] cajas={0 if cajas_det is None else len(cajas_det)} "
-              f"productos={len(productos)} rejillas={len(rejillas)} CLASS_NAMES={len(CLASS_NAMES)}")
-
-        # 3. Primer mapa de calor: Depth Anything sobre la imagen original (profundidad de productos)
-        depth_cm = calcular_mapa_profundidad_cm(pil_img)
-
-        # 4. Segundo mapa de calor: Crear imagen con polígonos delimitados por la segmentación YOLO de rejillas,
-        #    aplicarle Depth Anything y calibrar su profundidad respecto a las rejillas detectadas (capa invisible)
-        pil_img_poligonos, poligonos_rejilla = construir_imagen_poligonos_rejillas(pil_img, rejillas)
-        depth_plano_raw = calcular_mapa_profundidad_cm(pil_img_poligonos)
-        depth_plano_cm = calibrar_mapa_profundidad_plano(
-            depth_plano_raw=depth_plano_raw,
-            depth_cm_orig=depth_cm,
-            rejillas=rejillas,
-            poligonos=poligonos_rejilla,
-        )
-
-        # 5. Construcción del índice espacial k-NN con las coordenadas de las rejillas detectadas
-        knn_data = extraer_coordenadas_rejillas(rejillas, ancho, alto)
-
-        detalle_detecciones = []
-        resumen_por_sku = {}
-
-        # 6. Cálculo de faltantes restando la profundidad del producto (1er mapa) y el punto de referencia k=3 (2do mapa)
-        for prod in productos:
-            nombre_sku = prod["nombre"]
-            capacidad_max = resolver_capacidad_sku(nombre_sku, numero_serie=numero_serie)      
-            paso_profundidad_cm = resolver_paso_profundidad(nombre_sku, numero_serie=numero_serie) 
-
-            # Profundidad del producto desde el primer mapa de calor
-            profundidad_sku = extraer_profundidad_bbox(depth_cm, prod)
-
-            # Profundidad de referencia (k=3 píxeles más cercanos) desde el segundo mapa de calor
-            profundidad_rejilla = obtener_profundidad_rejilla_knn_pura(
-                depth_cm=depth_plano_cm,
-                producto=prod,
-                knn_data=knn_data,
-                k=3
-            )
-
-            if profundidad_sku is None or profundidad_rejilla is None:
-                faltantes = 0
-                inventario_estimado = 1
-                diferencia_cm = 0.0
-                estado = "sin_profundidad"
-            else:
-                diferencia_cm = abs(profundidad_sku - profundidad_rejilla)
-                faltantes = int(round(diferencia_cm / max(paso_profundidad_cm, 1e-6)))
-                faltantes = int(np.clip(faltantes, 0, capacidad_max - 1))
-                inventario_estimado = int(np.clip(capacidad_max - faltantes, 1, capacidad_max))
-                estado = "estimado_exitoso"
-
-            if profundidad_sku is not None and profundidad_rejilla is not None:
-                prof_sku_red = round(profundidad_sku, 1)
-                prof_rej_red = round(profundidad_rejilla, 1)
-                profundidad_texto = f"{prof_sku_red}cm / {prof_rej_red}cm"
-            else:
-                profundidad_texto = "N/A"
-
-            detalle_detecciones.append({
-                "id_deteccion": prod["id_deteccion"],
-                "sku": nombre_sku,
-                "confianza": round(prod["confianza"], 3),
-                "profundidad_sku": round(profundidad_sku, 2) if profundidad_sku else None,
-                "profundidad_rejilla": round(profundidad_rejilla, 2) if profundidad_rejilla else None,
-                "profundidad_texto": profundidad_texto,
-                "diferencia_cm": round(diferencia_cm, 2) if diferencia_cm else None,
-                "capacidad_maxima": capacidad_max,
-                "faltantes_calculados": faltantes,
-                "inventario_estimado": inventario_estimado,
-                "estado": estado,
-            })
-
-            if nombre_sku not in resumen_por_sku:
-                resumen_por_sku[nombre_sku] = {
-                    "etiqueta": nombre_sku,
-                    "visibles": 0,
-                    "stock_estimado": 0,
-                }
-            resumen_por_sku[nombre_sku]["visibles"] += 1
-            resumen_por_sku[nombre_sku]["stock_estimado"] += inventario_estimado
-
-        # Visualizaciones
-        # 1) YOLO OBB / Boxes
-        anotada_bgr = resultado.plot(boxes=True, masks=False)
-        buffer_det = io.BytesIO()
-        Image.fromarray(anotada_bgr[:, :, ::-1]).save(buffer_det, format="JPEG", quality=90)
-        imagen_base64 = base64.b64encode(buffer_det.getvalue()).decode("utf-8")
-
-        # 2) YOLO Segmentación de rejillas
-        anotada_seg_bgr = resultado_seg.plot(
-            boxes=False,
-            masks=True,
-            labels=False,
-            probs=False
-        )
-        buffer_seg = io.BytesIO()
-        Image.fromarray(anotada_seg_bgr[:, :, ::-1]).save(buffer_seg, format="JPEG", quality=90)
-        imagen_seg_base64 = base64.b64encode(buffer_seg.getvalue()).decode("utf-8")
-
-        # 3) Primer mapa de calor (Depth Anything sobre imagen original)
-        depth_vis = cv2.normalize(depth_cm, None, 0, 255, cv2.NORM_MINMAX, dtype=cv2.CV_8U)
-        depth_vis_invertido = cv2.bitwise_not(depth_vis) 
-        depth_colored = cv2.applyColorMap(depth_vis_invertido, cv2.COLORMAP_INFERNO)
-        buffer_depth = io.BytesIO()
-        Image.fromarray(cv2.cvtColor(depth_colored, cv2.COLOR_BGR2RGB)).save(buffer_depth, format="JPEG", quality=90)
-        imagen_depth_base64 = base64.b64encode(buffer_depth.getvalue()).decode("utf-8")
-
-        # 4) Segundo mapa de calor (Depth Anything sobre la imagen con polígonos delimitados por YOLO segmentación)
-        plano_vis = cv2.normalize(depth_plano_cm, None, 0, 255, cv2.NORM_MINMAX, dtype=cv2.CV_8U)
-        plano_vis_invertido = cv2.bitwise_not(plano_vis)
-        plano_colored = cv2.applyColorMap(plano_vis_invertido, cv2.COLORMAP_INFERNO)
-        buffer_plano = io.BytesIO()
-        Image.fromarray(cv2.cvtColor(plano_colored, cv2.COLOR_BGR2RGB)).save(buffer_plano, format="JPEG", quality=90)
-        imagen_plano_base64 = base64.b64encode(buffer_plano.getvalue()).decode("utf-8")
-
-        buffer_poly = io.BytesIO()
-        pil_img_poligonos.save(buffer_poly, format="JPEG", quality=90)
-        imagen_poligonos_base64 = base64.b64encode(buffer_poly.getvalue()).decode("utf-8")
-
-        return {
-            "status": "success",
-            "tipo": "image",
-            "build": BUILD,
-            "imagen_base64": imagen_base64,
-            "imagen_seg_base64": imagen_seg_base64,
-            "imagen_depth_base64": imagen_depth_base64,
-            "imagen_plano_base64": imagen_plano_base64,
-            "imagen_poligonos_base64": imagen_poligonos_base64,
-            "detecciones": list(resumen_por_sku.values()),
-            "detalle_detecciones": detalle_detecciones,
-            "total_skus_detectados": len(productos),
-            "total_rejillas_detectadas": len(rejillas),
-        }
+        return await run_in_threadpool(_procesar_imagen_con_modelos, file_bytes, numero_serie)
 
     except Exception as error:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Error en procesamiento de auditoría: {error}",
-        ) from error
+        raise HTTPException(status_code=500, detail=f"Error en procesamiento de auditoría: {error}") from error
 
 
 if __name__ == "__main__":

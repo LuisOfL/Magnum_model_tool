@@ -1,0 +1,83 @@
+{
+  "numero_serie": "planograma_3x1",
+  "modo_extraccion": "plantilla_rejillas",
+  "ancho_ref": 1608,
+  "alto_ref": 1042,
+  "marco_ref": [
+    24.2,
+    26.2,
+    1583.8,
+    1019.0
+  ],
+  "grid": {
+    "cols": 3,
+    "rows": 1,
+    "v_dividers_norm": [
+      0.33777,
+      0.66223
+    ],
+    "h_dividers_norm": []
+  },
+  "total_zonas": 3,
+  "familias": {
+    "MORDISKO": 1,
+    "BOTE": 1,
+    "CORNETTO": 1
+  },
+  "tiene_familias": true,
+  "zonas": [
+    {
+      "id": "Z01",
+      "fila": 0,
+      "columna": 0,
+      "bbox_norm": [
+        0.0,
+        0.0,
+        0.33777,
+        1.0
+      ],
+      "cx_norm": 0.16889,
+      "cy_norm": 0.5,
+      "sku_esperado": "MORDISKO",
+      "texto_esquema": "MORDISKO",
+      "familia_esperada": "MORDISKO",
+      "confianza_ref": 1.0
+    },
+    {
+      "id": "Z02",
+      "fila": 0,
+      "columna": 1,
+      "bbox_norm": [
+        0.33777,
+        0.0,
+        0.66223,
+        1.0
+      ],
+      "cx_norm": 0.5,
+      "cy_norm": 0.5,
+      "sku_esperado": "BOTE",
+      "texto_esquema": "BOTE",
+      "familia_esperada": "BOTE",
+      "confianza_ref": 1.0
+    },
+    {
+      "id": "Z03",
+      "fila": 0,
+      "columna": 2,
+      "bbox_norm": [
+        0.66223,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "cx_norm": 0.83112,
+      "cy_norm": 0.5,
+      "sku_esperado": "CORNETTO",
+      "texto_esquema": "CORNETTO",
+      "familia_esperada": "CORNETTO",
+      "confianza_ref": 1.0
+    }
+  ],
+  "archivo_referencia": "planograma_3x1.png",
+  "origen": "carpeta_referencias"
+}

@@ -1,0 +1,1056 @@
+{
+  "numero_serie": "DEFAULT",
+  "modo_extraccion": "esquematico_ocr",
+  "ancho_ref": 2821,
+  "alto_ref": 1440,
+  "marco_ref": [
+    101.0,
+    120.0,
+    2734.0,
+    1376.0
+  ],
+  "total_zonas": 69,
+  "familias": {
+    "MAGNUM": 14,
+    "MORDISKO": 9,
+    "PALETA": 31,
+    "CORNETTO": 15
+  },
+  "zonas": [
+    {
+      "id": "Z01",
+      "bbox_norm": [
+        0.0,
+        0.00557,
+        0.13938,
+        0.11783
+      ],
+      "cx_norm": 0.06969,
+      "cy_norm": 0.0617,
+      "sku_esperado": "HOLANDA MAGNUM CLASICA 25X90ML",
+      "texto_esquema": "MAGNUM CLASSICO",
+      "familia_esperada": "MAGNUM",
+      "confianza_ref": 0.846
+    },
+    {
+      "id": "Z02",
+      "bbox_norm": [
+        0.0,
+        0.12978,
+        0.13938,
+        0.24124
+      ],
+      "cx_norm": 0.06969,
+      "cy_norm": 0.18551,
+      "sku_esperado": "HOLANDA MAGNUM CLASICA 25X90ML",
+      "texto_esquema": "MAGNUM CLASSICO",
+      "familia_esperada": "MAGNUM",
+      "confianza_ref": 0.828
+    },
+    {
+      "id": "Z03",
+      "bbox_norm": [
+        0.0,
+        0.25955,
+        0.13938,
+        0.37102
+      ],
+      "cx_norm": 0.06969,
+      "cy_norm": 0.31529,
+      "sku_esperado": "HOLANDA MAGNUM CLASICA 25X90ML",
+      "texto_esquema": "MAGNUM CLASSICO",
+      "familia_esperada": "MAGNUM",
+      "confianza_ref": 0.826
+    },
+    {
+      "id": "Z04",
+      "bbox_norm": [
+        0.01443,
+        0.38296,
+        0.13938,
+        0.49443
+      ],
+      "cx_norm": 0.07691,
+      "cy_norm": 0.43869,
+      "sku_esperado": "HOLANDA MAGNUM CLASICA 25X90ML",
+      "texto_esquema": "MAGNUM CLASSICO",
+      "familia_esperada": "MAGNUM",
+      "confianza_ref": 0.857
+    },
+    {
+      "id": "Z05",
+      "bbox_norm": [
+        0.01595,
+        0.50717,
+        0.14774,
+        0.625
+      ],
+      "cx_norm": 0.08185,
+      "cy_norm": 0.56608,
+      "sku_esperado": "HOLANDA MAGNUM CH COOKIE REMIX 25X85ML",
+      "texto_esquema": "MAGNUM COOKIES & CREAM",
+      "familia_esperada": "MAGNUM",
+      "confianza_ref": 0.828
+    },
+    {
+      "id": "Z06",
+      "bbox_norm": [
+        0.00532,
+        0.63376,
+        0.14774,
+        0.74682
+      ],
+      "cx_norm": 0.07653,
+      "cy_norm": 0.69029,
+      "sku_esperado": "HOLANDA MAGNUM CH COOKIE REMIX 25X85ML",
+      "texto_esquema": "MAGNUM COOKIES & CREAM",
+      "familia_esperada": "MAGNUM",
+      "confianza_ref": 0.829
+    },
+    {
+      "id": "Z07",
+      "bbox_norm": [
+        0.00532,
+        0.76433,
+        0.13141,
+        0.8758
+      ],
+      "cx_norm": 0.06836,
+      "cy_norm": 0.82006,
+      "sku_esperado": "MAGNUM CHOCOLATE ZERO",
+      "texto_esquema": "MAGNUM CHOCOLATE ZERO",
+      "familia_esperada": "MAGNUM",
+      "confianza_ref": 0.841
+    },
+    {
+      "id": "Z08",
+      "bbox_norm": [
+        0.13635,
+        0.74045,
+        0.1823,
+        1.0
+      ],
+      "cx_norm": 0.15932,
+      "cy_norm": 0.87022,
+      "sku_esperado": "ESKIBON",
+      "texto_esquema": "ESKIBON",
+      "familia_esperada": "MORDISKO",
+      "confianza_ref": 0.822
+    },
+    {
+      "id": "Z09",
+      "bbox_norm": [
+        0.00532,
+        0.88615,
+        0.13141,
+        0.99761
+      ],
+      "cx_norm": 0.06836,
+      "cy_norm": 0.94188,
+      "sku_esperado": "MAGNUM CHOCOLATE ZERO",
+      "texto_esquema": "MAGNUM CHOCOLATE ZERO",
+      "familia_esperada": "MAGNUM",
+      "confianza_ref": 0.853
+    },
+    {
+      "id": "Z10",
+      "bbox_norm": [
+        0.15951,
+        0.00876,
+        0.29244,
+        0.11704
+      ],
+      "cx_norm": 0.22598,
+      "cy_norm": 0.0629,
+      "sku_esperado": "HOLANDA MAGNUM BLANCO ALMENDRAS 25X90ML",
+      "texto_esquema": "MAGNUM BRANCO",
+      "familia_esperada": "MAGNUM",
+      "confianza_ref": 0.822
+    },
+    {
+      "id": "Z11",
+      "bbox_norm": [
+        0.15951,
+        0.12818,
+        0.29244,
+        0.24045
+      ],
+      "cx_norm": 0.22598,
+      "cy_norm": 0.18432,
+      "sku_esperado": "HOLANDA MAGNUM BLANCO ALMENDRAS 25X90ML",
+      "texto_esquema": "MAGNUM BRANCO",
+      "familia_esperada": "MAGNUM",
+      "confianza_ref": 0.805
+    },
+    {
+      "id": "Z12",
+      "bbox_norm": [
+        0.15989,
+        0.25398,
+        0.29928,
+        0.36545
+      ],
+      "cx_norm": 0.22959,
+      "cy_norm": 0.30971,
+      "sku_esperado": "HOLANDA MAGNUM AVELLANAS CARAM 25X90ML",
+      "texto_esquema": "MAGNUM AVELA",
+      "familia_esperada": "MAGNUM",
+      "confianza_ref": 0.803
+    },
+    {
+      "id": "Z13",
+      "bbox_norm": [
+        0.15989,
+        0.375,
+        0.29548,
+        0.48726
+      ],
+      "cx_norm": 0.22769,
+      "cy_norm": 0.43113,
+      "sku_esperado": "HOLANDA MAGNUM AVELLANAS CARAM 25X90ML",
+      "texto_esquema": "MAGNUM AVELA",
+      "familia_esperada": "MAGNUM",
+      "confianza_ref": 0.759
+    },
+    {
+      "id": "Z14",
+      "bbox_norm": [
+        0.16065,
+        0.50717,
+        0.29586,
+        0.61863
+      ],
+      "cx_norm": 0.22826,
+      "cy_norm": 0.5629,
+      "sku_esperado": "HOLANDA MAGNUM ALMENDRAS 25X90ML",
+      "texto_esquema": "MAGNUM AMENDOAS",
+      "familia_esperada": "MAGNUM",
+      "confianza_ref": 0.853
+    },
+    {
+      "id": "Z15",
+      "bbox_norm": [
+        0.16065,
+        0.62898,
+        0.29624,
+        0.73885
+      ],
+      "cx_norm": 0.22845,
+      "cy_norm": 0.68392,
+      "sku_esperado": "HOLANDA MAGNUM ALMENDRAS 25X90ML",
+      "texto_esquema": "MAGNUM AMENDOAS",
+      "familia_esperada": "MAGNUM",
+      "confianza_ref": 0.849
+    },
+    {
+      "id": "Z16",
+      "bbox_norm": [
+        0.24763,
+        0.76115,
+        0.30573,
+        1.0
+      ],
+      "cx_norm": 0.27668,
+      "cy_norm": 0.88057,
+      "sku_esperado": "ESKIBON",
+      "texto_esquema": "ESKIBON",
+      "familia_esperada": "MORDISKO",
+      "confianza_ref": 0.822
+    },
+    {
+      "id": "Z17",
+      "bbox_norm": [
+        0.18572,
+        0.76115,
+        0.24117,
+        1.0
+      ],
+      "cx_norm": 0.21344,
+      "cy_norm": 0.88057,
+      "sku_esperado": "ESKIBON",
+      "texto_esquema": "ESKIBON",
+      "familia_esperada": "MORDISKO",
+      "confianza_ref": 0.846
+    },
+    {
+      "id": "Z18",
+      "bbox_norm": [
+        0.4136,
+        0.00717,
+        0.45651,
+        0.32006
+      ],
+      "cx_norm": 0.43506,
+      "cy_norm": 0.16361,
+      "sku_esperado": "CHICABON",
+      "texto_esquema": "CHICABON",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.812
+    },
+    {
+      "id": "Z19",
+      "bbox_norm": [
+        0.31143,
+        0.0,
+        0.35777,
+        0.32086
+      ],
+      "cx_norm": 0.3346,
+      "cy_norm": 0.16043,
+      "sku_esperado": "TABLITO RED VELVET",
+      "texto_esquema": "TABLITO RED VELVET",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.87
+    },
+    {
+      "id": "Z20",
+      "bbox_norm": [
+        0.36118,
+        0.0,
+        0.4079,
+        0.32086
+      ],
+      "cx_norm": 0.38454,
+      "cy_norm": 0.16043,
+      "sku_esperado": "TABLITO RED VELVET",
+      "texto_esquema": "TABLITO RED VELVET",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.866
+    },
+    {
+      "id": "Z21",
+      "bbox_norm": [
+        0.36043,
+        0.3336,
+        0.40562,
+        0.64809
+      ],
+      "cx_norm": 0.38302,
+      "cy_norm": 0.49084,
+      "sku_esperado": "TABLITO",
+      "texto_esquema": "TABLITO",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.87
+    },
+    {
+      "id": "Z22",
+      "bbox_norm": [
+        0.40904,
+        0.33678,
+        0.45423,
+        0.65764
+      ],
+      "cx_norm": 0.43164,
+      "cy_norm": 0.49721,
+      "sku_esperado": "TABLITO",
+      "texto_esquema": "TABLITO",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.843
+    },
+    {
+      "id": "Z23",
+      "bbox_norm": [
+        0.31105,
+        0.33201,
+        0.35663,
+        0.64809
+      ],
+      "cx_norm": 0.33384,
+      "cy_norm": 0.49005,
+      "sku_esperado": "TABLITO",
+      "texto_esquema": "TABLITO",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.871
+    },
+    {
+      "id": "Z24",
+      "bbox_norm": [
+        0.40942,
+        0.66003,
+        0.46031,
+        0.99443
+      ],
+      "cx_norm": 0.43487,
+      "cy_norm": 0.82723,
+      "sku_esperado": "FRUTILLY",
+      "texto_esquema": "FRUTILLY",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.882
+    },
+    {
+      "id": "Z25",
+      "bbox_norm": [
+        0.31105,
+        0.66083,
+        0.35701,
+        1.0
+      ],
+      "cx_norm": 0.33403,
+      "cy_norm": 0.83041,
+      "sku_esperado": "BRIGADEIRO",
+      "texto_esquema": "BRIGADEIRO",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.827
+    },
+    {
+      "id": "Z26",
+      "bbox_norm": [
+        0.36081,
+        0.7285,
+        0.40714,
+        1.0
+      ],
+      "cx_norm": 0.38397,
+      "cy_norm": 0.86425,
+      "sku_esperado": "BRIGADEIRO",
+      "texto_esquema": "BRIGADEIRO",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.871
+    },
+    {
+      "id": "Z27",
+      "bbox_norm": [
+        0.45955,
+        0.00717,
+        0.50551,
+        0.32006
+      ],
+      "cx_norm": 0.48253,
+      "cy_norm": 0.16361,
+      "sku_esperado": "CHICABON",
+      "texto_esquema": "CHICABON",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.815
+    },
+    {
+      "id": "Z28",
+      "bbox_norm": [
+        0.45765,
+        0.33758,
+        0.50323,
+        0.65685
+      ],
+      "cx_norm": 0.48044,
+      "cy_norm": 0.49721,
+      "sku_esperado": "TABLITO",
+      "texto_esquema": "TABLITO",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.816
+    },
+    {
+      "id": "Z29",
+      "bbox_norm": [
+        0.46373,
+        0.66003,
+        0.51462,
+        0.99443
+      ],
+      "cx_norm": 0.48918,
+      "cy_norm": 0.82723,
+      "sku_esperado": "FRUTILLY",
+      "texto_esquema": "FRUTILLY",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.813
+    },
+    {
+      "id": "Z30",
+      "bbox_norm": [
+        0.60957,
+        0.0,
+        0.72769,
+        0.0836
+      ],
+      "cx_norm": 0.66863,
+      "cy_norm": 0.0418,
+      "sku_esperado": "FRUTTARE ABACAXI",
+      "texto_esquema": "FRUTTARE ABACAXI",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.789
+    },
+    {
+      "id": "Z31",
+      "bbox_norm": [
+        0.60957,
+        0.09236,
+        0.72807,
+        0.18631
+      ],
+      "cx_norm": 0.66882,
+      "cy_norm": 0.13933,
+      "sku_esperado": "FRUTTARE ABACAXI",
+      "texto_esquema": "FRUTTARE ABACAXI",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.828
+    },
+    {
+      "id": "Z32",
+      "bbox_norm": [
+        0.55564,
+        0.01194,
+        0.6016,
+        0.32006
+      ],
+      "cx_norm": 0.57862,
+      "cy_norm": 0.166,
+      "sku_esperado": "CHICABON",
+      "texto_esquema": "CHICABON",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.842
+    },
+    {
+      "id": "Z33",
+      "bbox_norm": [
+        0.60957,
+        0.19427,
+        0.7368,
+        0.28901
+      ],
+      "cx_norm": 0.67319,
+      "cy_norm": 0.24164,
+      "sku_esperado": "FRUTTARE LIMAO",
+      "texto_esquema": "FRUTTARE LIMAO",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.783
+    },
+    {
+      "id": "Z34",
+      "bbox_norm": [
+        0.60387,
+        0.29857,
+        0.72807,
+        0.39172
+      ],
+      "cx_norm": 0.66597,
+      "cy_norm": 0.34514,
+      "sku_esperado": "FRUTTARE LIMAO",
+      "texto_esquema": "FRUTTARE LIMAO",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.823
+    },
+    {
+      "id": "Z35",
+      "bbox_norm": [
+        0.60919,
+        0.40127,
+        0.72807,
+        0.49443
+      ],
+      "cx_norm": 0.66863,
+      "cy_norm": 0.44785,
+      "sku_esperado": "FRUTTARE UVA",
+      "texto_esquema": "FRUTTARE UVA",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.771
+    },
+    {
+      "id": "Z36",
+      "bbox_norm": [
+        0.55564,
+        0.32962,
+        0.6016,
+        0.66959
+      ],
+      "cx_norm": 0.57862,
+      "cy_norm": 0.4996,
+      "sku_esperado": "CHICABON",
+      "texto_esquema": "CHICABON",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.884
+    },
+    {
+      "id": "Z37",
+      "bbox_norm": [
+        0.60919,
+        0.50398,
+        0.72731,
+        0.59713
+      ],
+      "cx_norm": 0.66825,
+      "cy_norm": 0.55056,
+      "sku_esperado": "FRUTTARE COCO",
+      "texto_esquema": "FRUTTARE COCO",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.779
+    },
+    {
+      "id": "Z38",
+      "bbox_norm": [
+        0.60349,
+        0.60669,
+        0.72731,
+        0.69984
+      ],
+      "cx_norm": 0.6654,
+      "cy_norm": 0.65326,
+      "sku_esperado": "FRUTTARE COCO",
+      "texto_esquema": "FRUTTARE COCO",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.729
+    },
+    {
+      "id": "Z39",
+      "bbox_norm": [
+        0.60957,
+        0.71019,
+        0.72731,
+        0.80175
+      ],
+      "cx_norm": 0.66844,
+      "cy_norm": 0.75597,
+      "sku_esperado": "FRUTTARE MORANGO",
+      "texto_esquema": "FRUTTARE MORANGO",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.832
+    },
+    {
+      "id": "Z40",
+      "bbox_norm": [
+        0.55868,
+        0.66959,
+        0.6016,
+        0.9992
+      ],
+      "cx_norm": 0.58014,
+      "cy_norm": 0.83439,
+      "sku_esperado": "CHICABON",
+      "texto_esquema": "CHICABON",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.769
+    },
+    {
+      "id": "Z41",
+      "bbox_norm": [
+        0.60957,
+        0.81608,
+        0.72769,
+        0.90446
+      ],
+      "cx_norm": 0.66863,
+      "cy_norm": 0.86027,
+      "sku_esperado": "FRUTTARE",
+      "texto_esquema": "FRUTTARE",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.809
+    },
+    {
+      "id": "Z42",
+      "bbox_norm": [
+        0.60957,
+        0.91083,
+        0.72769,
+        0.9992
+      ],
+      "cx_norm": 0.66863,
+      "cy_norm": 0.95502,
+      "sku_esperado": "FRUTTARE",
+      "texto_esquema": "FRUTTARE",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.884
+    },
+    {
+      "id": "Z43",
+      "bbox_norm": [
+        0.73452,
+        0.00557,
+        0.83859,
+        0.07723
+      ],
+      "cx_norm": 0.78656,
+      "cy_norm": 0.0414,
+      "sku_esperado": "CORNETTO",
+      "texto_esquema": "CORNETTO",
+      "familia_esperada": "CORNETTO",
+      "confianza_ref": 0.826
+    },
+    {
+      "id": "Z44",
+      "bbox_norm": [
+        0.74098,
+        0.07723,
+        0.85112,
+        0.14013
+      ],
+      "cx_norm": 0.79605,
+      "cy_norm": 0.10868,
+      "sku_esperado": "CORNETTO",
+      "texto_esquema": "CORNETTO",
+      "familia_esperada": "CORNETTO",
+      "confianza_ref": 0.842
+    },
+    {
+      "id": "Z45",
+      "bbox_norm": [
+        0.73452,
+        0.16162,
+        0.90125,
+        0.20701
+      ],
+      "cx_norm": 0.81789,
+      "cy_norm": 0.18432,
+      "sku_esperado": "CORNETTO",
+      "texto_esquema": "CORNETTO",
+      "familia_esperada": "CORNETTO",
+      "confianza_ref": 0.769
+    },
+    {
+      "id": "Z46",
+      "bbox_norm": [
+        0.7406,
+        0.20701,
+        0.85074,
+        0.27229
+      ],
+      "cx_norm": 0.79567,
+      "cy_norm": 0.23965,
+      "sku_esperado": "CORNETTO",
+      "texto_esquema": "CORNETTO",
+      "familia_esperada": "CORNETTO",
+      "confianza_ref": 0.842
+    },
+    {
+      "id": "Z47",
+      "bbox_norm": [
+        0.73452,
+        0.27389,
+        0.83821,
+        0.33997
+      ],
+      "cx_norm": 0.78637,
+      "cy_norm": 0.30693,
+      "sku_esperado": "CORNETTO",
+      "texto_esquema": "CORNETTO",
+      "familia_esperada": "CORNETTO",
+      "confianza_ref": 0.851
+    },
+    {
+      "id": "Z48",
+      "bbox_norm": [
+        0.7406,
+        0.33997,
+        0.85112,
+        0.40366
+      ],
+      "cx_norm": 0.79586,
+      "cy_norm": 0.37182,
+      "sku_esperado": "CORNETTO",
+      "texto_esquema": "CORNETTO",
+      "familia_esperada": "CORNETTO",
+      "confianza_ref": 0.848
+    },
+    {
+      "id": "Z49",
+      "bbox_norm": [
+        0.73452,
+        0.40525,
+        0.83859,
+        0.46736
+      ],
+      "cx_norm": 0.78656,
+      "cy_norm": 0.43631,
+      "sku_esperado": "CORNETTO",
+      "texto_esquema": "CORNETTO",
+      "familia_esperada": "CORNETTO",
+      "confianza_ref": 0.858
+    },
+    {
+      "id": "Z50",
+      "bbox_norm": [
+        0.73414,
+        0.5414,
+        0.83137,
+        0.60589
+      ],
+      "cx_norm": 0.78276,
+      "cy_norm": 0.57365,
+      "sku_esperado": "CORNETTO M&M",
+      "texto_esquema": "CORNETTO M&M",
+      "familia_esperada": "CORNETTO",
+      "confianza_ref": 0.77
+    },
+    {
+      "id": "Z51",
+      "bbox_norm": [
+        0.73452,
+        0.67118,
+        0.83099,
+        0.73487
+      ],
+      "cx_norm": 0.78276,
+      "cy_norm": 0.70303,
+      "sku_esperado": "CORNETTO M&M",
+      "texto_esquema": "CORNETTO M&M",
+      "familia_esperada": "CORNETTO",
+      "confianza_ref": 0.796
+    },
+    {
+      "id": "Z52",
+      "bbox_norm": [
+        0.73414,
+        0.79459,
+        0.85986,
+        0.85828
+      ],
+      "cx_norm": 0.797,
+      "cy_norm": 0.82643,
+      "sku_esperado": "CORNETTO CHOCOLATE",
+      "texto_esquema": "CORNETTO CHOCOLATE",
+      "familia_esperada": "CORNETTO",
+      "confianza_ref": 0.794
+    },
+    {
+      "id": "Z53",
+      "bbox_norm": [
+        0.73414,
+        0.92118,
+        0.83327,
+        0.98965
+      ],
+      "cx_norm": 0.78371,
+      "cy_norm": 0.95541,
+      "sku_esperado": "CORNETTO CHOCOLATE",
+      "texto_esquema": "CORNETTO CHOCOLATE",
+      "familia_esperada": "CORNETTO",
+      "confianza_ref": 0.822
+    },
+    {
+      "id": "Z54",
+      "bbox_norm": [
+        0.85112,
+        0.00955,
+        0.92062,
+        0.16561
+      ],
+      "cx_norm": 0.88587,
+      "cy_norm": 0.08758,
+      "sku_esperado": "MINI ESKIBON",
+      "texto_esquema": "MINI ESKIBON",
+      "familia_esperada": "MORDISKO",
+      "confianza_ref": 0.787
+    },
+    {
+      "id": "Z55",
+      "bbox_norm": [
+        0.85074,
+        0.17277,
+        0.92062,
+        0.33121
+      ],
+      "cx_norm": 0.88568,
+      "cy_norm": 0.25199,
+      "sku_esperado": "MINI ESKIBON",
+      "texto_esquema": "MINI ESKIBON",
+      "familia_esperada": "MORDISKO",
+      "confianza_ref": 0.811
+    },
+    {
+      "id": "Z56",
+      "bbox_norm": [
+        0.85112,
+        0.33838,
+        0.91986,
+        0.49602
+      ],
+      "cx_norm": 0.88549,
+      "cy_norm": 0.4172,
+      "sku_esperado": "MINI ESKIBON",
+      "texto_esquema": "MINI ESKIBON",
+      "familia_esperada": "MORDISKO",
+      "confianza_ref": 0.824
+    },
+    {
+      "id": "Z57",
+      "bbox_norm": [
+        0.74972,
+        0.46736,
+        0.85264,
+        0.53901
+      ],
+      "cx_norm": 0.80118,
+      "cy_norm": 0.50318,
+      "sku_esperado": "CORNETTO M&M",
+      "texto_esquema": "CORNETTO M&M",
+      "familia_esperada": "CORNETTO",
+      "confianza_ref": 0.782
+    },
+    {
+      "id": "Z58",
+      "bbox_norm": [
+        0.8534,
+        0.54459,
+        0.9191,
+        0.61545
+      ],
+      "cx_norm": 0.88625,
+      "cy_norm": 0.58002,
+      "sku_esperado": "MINI MORANGO",
+      "texto_esquema": "MINI MORANGO",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.773
+    },
+    {
+      "id": "Z59",
+      "bbox_norm": [
+        0.74858,
+        0.61226,
+        0.85226,
+        0.66959
+      ],
+      "cx_norm": 0.80042,
+      "cy_norm": 0.64092,
+      "sku_esperado": "CORNETTO M&M",
+      "texto_esquema": "CORNETTO M&M",
+      "familia_esperada": "CORNETTO",
+      "confianza_ref": 0.796
+    },
+    {
+      "id": "Z60",
+      "bbox_norm": [
+        0.85302,
+        0.69188,
+        0.9191,
+        0.82325
+      ],
+      "cx_norm": 0.88606,
+      "cy_norm": 0.75756,
+      "sku_esperado": "MINI CHICABON",
+      "texto_esquema": "MINI CHICABON",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.79
+    },
+    {
+      "id": "Z61",
+      "bbox_norm": [
+        0.74896,
+        0.73487,
+        0.85226,
+        0.79459
+      ],
+      "cx_norm": 0.80061,
+      "cy_norm": 0.76473,
+      "sku_esperado": "CORNETTO CHOCOLATE",
+      "texto_esquema": "CORNETTO CHOCOLATE",
+      "familia_esperada": "CORNETTO",
+      "confianza_ref": 0.873
+    },
+    {
+      "id": "Z62",
+      "bbox_norm": [
+        0.74896,
+        0.85828,
+        0.85264,
+        0.92118
+      ],
+      "cx_norm": 0.8008,
+      "cy_norm": 0.88973,
+      "sku_esperado": "CORNETTO CHOCOLATE",
+      "texto_esquema": "CORNETTO CHOCOLATE",
+      "familia_esperada": "CORNETTO",
+      "confianza_ref": 0.829
+    },
+    {
+      "id": "Z63",
+      "bbox_norm": [
+        0.85454,
+        0.83599,
+        0.9191,
+        0.99124
+      ],
+      "cx_norm": 0.88682,
+      "cy_norm": 0.91361,
+      "sku_esperado": "MINI DOCE DE LEITE",
+      "texto_esquema": "MINI DOCE DE LEITE",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.758
+    },
+    {
+      "id": "Z64",
+      "bbox_norm": [
+        0.92062,
+        0.00955,
+        0.98785,
+        0.16561
+      ],
+      "cx_norm": 0.95423,
+      "cy_norm": 0.08758,
+      "sku_esperado": "MINI ESKIBON",
+      "texto_esquema": "MINI ESKIBON",
+      "familia_esperada": "MORDISKO",
+      "confianza_ref": 0.802
+    },
+    {
+      "id": "Z65",
+      "bbox_norm": [
+        0.92062,
+        0.17277,
+        0.98785,
+        0.33121
+      ],
+      "cx_norm": 0.95423,
+      "cy_norm": 0.25199,
+      "sku_esperado": "MINI ESKIBON",
+      "texto_esquema": "MINI ESKIBON",
+      "familia_esperada": "MORDISKO",
+      "confianza_ref": 0.728
+    },
+    {
+      "id": "Z66",
+      "bbox_norm": [
+        0.92062,
+        0.33838,
+        1.0,
+        0.49602
+      ],
+      "cx_norm": 0.96031,
+      "cy_norm": 0.4172,
+      "sku_esperado": "MINI ESKIBON",
+      "texto_esquema": "MINI ESKIBON",
+      "familia_esperada": "MORDISKO",
+      "confianza_ref": 0.782
+    },
+    {
+      "id": "Z67",
+      "bbox_norm": [
+        0.921,
+        0.50478,
+        0.98747,
+        0.66083
+      ],
+      "cx_norm": 0.95423,
+      "cy_norm": 0.5828,
+      "sku_esperado": "MINI MORANGO",
+      "texto_esquema": "MINI MORANGO",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.771
+    },
+    {
+      "id": "Z68",
+      "bbox_norm": [
+        0.92138,
+        0.67118,
+        0.98709,
+        0.82484
+      ],
+      "cx_norm": 0.95423,
+      "cy_norm": 0.74801,
+      "sku_esperado": "MINI CHICABON",
+      "texto_esquema": "MINI CHICABON",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.813
+    },
+    {
+      "id": "Z69",
+      "bbox_norm": [
+        0.921,
+        0.83599,
+        0.98709,
+        0.99124
+      ],
+      "cx_norm": 0.95404,
+      "cy_norm": 0.91361,
+      "sku_esperado": "MINI DOCE DE LEITE",
+      "texto_esquema": "MINI DOCE DE LEITE",
+      "familia_esperada": "PALETA",
+      "confianza_ref": 0.764
+    }
+  ]
+}

@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magnum Label Review — Revisión de Etiquetas OBB</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-canvas: #F5F4F0;
+            --bg-surface: #FFFFFF;
+            --bg-subtle: #ECEAE3;
+            --bg-stage: #151412;
+            --border: #E2DFD7;
+            --border-strong: #C9C4B8;
+            --ink: #181715;
+            --ink-sec: #57534C;
+            --ink-muted: #8A847A;
+            --brand: #261B15;
+            --bronze: #966B36;
+            --ok: #1D6344;
+            --ok-bg: #EBF5F0;
+            --err: #A12B2B;
+            --err-bg: #FCEEEE;
+            --warn: #9A5B13;
+            --warn-bg: #FDF4E7;
+            --font-sans: 'Instrument Sans', system-ui, sans-serif;
+            --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: var(--font-sans);
+            background: var(--bg-canvas);
+            color: var(--ink);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Top Bar */
+        .topbar {
+            height: 56px;
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border);
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-shrink: 0;
+        }
+        .brand { display: flex; align-items: center; gap: 10px; }
+        .brand-mark {
+            width: 28px; height: 28px; border-radius: 6px;
+            background: var(--brand); color: #F4EDE3;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 13px;
+        }
+        .brand-title { font-size: 14.5px; font-weight: 600; letter-spacing: -0.015em; }
+        .brand-sub { font-size: 12.5px; color: var(--ink-muted); }
+
+        .stats-bar { display: flex; align-items: center; gap: 10px; }
+        .stat-pill {
+            font-family: var(--font-mono); font-size: 12px;
+            padding: 4px 10px; border-radius: 999px;
+            border: 1px solid var(--border); background: var(--bg-canvas);
+            color: var(--ink-sec);
+        }
+        .stat-pill.ok { background: var(--ok-bg); border-color: #C5E2D4; color: var(--ok); }
+        .stat-pill.err { background: var(--err-bg); border-color: #EBC4C4; color: var(--err); }
+
+        .btn {
+            appearance: none; border: 1px solid var(--border-strong);
+            background: var(--bg-surface); color: var(--ink);
+            font-family: var(--font-sans); font-size: 12.5px; font-weight: 500;
+            padding: 7px 12px; border-radius: 6px; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 6px;
+            transition: all 0.14s ease;
+        }
+        .btn:hover { border-color: var(--ink); background: var(--bg-canvas); }
+        .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+        .btn-primary:hover { background: #3A2A20; border-color: #3A2A20; }
+        .btn-ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+        .btn-ok:hover { opacity: 0.92; }
+        .btn-err { background: var(--err); border-color: var(--err); color: #fff; }
+        .btn-err:hover { opacity: 0.92; }
+        .btn.active-mode { background: var(--bronze); border-color: var(--bronze); color: #fff; }
+
+        /* Main 3-column workbench */
+        .workbench {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 240px 1fr 320px;
+            min-height: 0;
+        }
+
+        /* Left Sidebar: Image List */
+        .sidebar-left {
+            background: var(--bg-surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+        .filter-row {
+            padding: 10px;
+            border-bottom: 1px solid var(--border);
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4px;
+        }
+        .filter-btn {
+            border: 1px solid var(--border); background: var(--bg-canvas);
+            color: var(--ink-sec); font-size: 11px; font-weight: 500;
+            padding: 5px 2px; border-radius: 5px; cursor: pointer;
+        }
+        .filter-btn.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+        .item-list {
+            flex: 1; overflow-y: auto; padding: 6px;
+            display: flex; flex-direction: column; gap: 3px;
+        }
+        .list-row {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 7px 9px; border-radius: 6px; cursor: pointer;
+            font-size: 12.5px; border: 1px solid transparent;
+        }
+        .list-row:hover { background: var(--bg-canvas); }
+        .list-row.selected { background: var(--bg-subtle); border-color: var(--border-strong); font-weight: 600; }
+        .row-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: #B8B2A6; }
+        .dot.accepted { background: var(--ok); }
+        .dot.rejected { background: var(--err); }
+        .row-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: 11.5px; }
+        .row-count { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); }
+
+        /* Center Canvas Stage */
+        .stage-wrap {
+            display: flex; flex-direction: column; min-height: 0;
+            background: var(--bg-stage);
+        }
+        .stage-toolbar {
+            height: 44px; background: #1F1D1A; border-bottom: 1px solid #2E2B27;
+            padding: 0 14px; display: flex; align-items: center; justify-content: space-between;
+            gap: 10px; color: #E5E1D8; flex-shrink: 0;
+        }
+        .toolbar-group { display: flex; align-items: center; gap: 8px; }
+        .stage-info { font-family: var(--font-mono); font-size: 12px; color: #C5BFB4; }
+        .stage-canvas-host {
+            flex: 1; position: relative; overflow: hidden;
+            display: flex; align-items: center; justify-content: center;
+            padding: 12px;
+        }
+        canvas {
+            max-width: 100%; max-height: 100%;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+            cursor: crosshair;
+        }
+        .stage-footer {
+            height: 34px; background: #1A1816; border-top: 1px solid #2B2824;
+            padding: 0 14px; display: flex; align-items: center; justify-content: space-between;
+            font-size: 11.5px; color: #9E978B; flex-shrink: 0;
+        }
+        .kbd {
+            font-family: var(--font-mono); font-size: 10.5px;
+            background: #2C2925; color: #E5E1D8;
+            padding: 1px 5px; border-radius: 3px; border: 1px solid #3D3934;
+        }
+
+        /* Right Sidebar: Actions & Detections */
+        .sidebar-right {
+            background: var(--bg-surface);
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+        .review-actions {
+            padding: 14px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .nav-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .decision-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .status-banner {
+            font-size: 12px; font-weight: 600; text-align: center;
+            padding: 5px 8px; border-radius: 6px;
+            background: var(--bg-canvas); color: var(--ink-sec);
+        }
+        .status-banner.accepted { background: var(--ok-bg); color: var(--ok); }
+        .status-banner.rejected { background: var(--err-bg); color: var(--err); }
+
+        .editor-box {
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--border);
+            background: #FAF9F6;
+        }
+        .editor-label {
+            font-size: 11px; font-weight: 600; text-transform: uppercase;
+            letter-spacing: 0.06em; color: var(--ink-muted); margin-bottom: 6px;
+        }
+        .select-sku {
+            width: 100%; padding: 7px 9px; border-radius: 6px;
+            border: 1px solid var(--border-strong); background: #fff;
+            font-family: var(--font-sans); font-size: 12px; color: var(--ink);
+            margin-bottom: 8px;
+        }
+        .det-header {
+            padding: 10px 14px 6px;
+            font-size: 11.5px; font-weight: 600; text-transform: uppercase;
+            letter-spacing: 0.05em; color: var(--ink-sec);
+            display: flex; justify-content: space-between;
+        }
+        .det-list {
+            flex: 1; overflow-y: auto; padding: 4px 10px 12px;
+            display: flex; flex-direction: column; gap: 4px;
+        }
+        .det-card {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 7px 9px; border-radius: 6px; border: 1px solid var(--border);
+            background: #fff; cursor: pointer; font-size: 12px;
+        }
+        .det-card:hover { background: var(--bg-canvas); }
+        .det-card.selected { border-color: var(--bronze); background: #FBF7F1; }
+        .det-swatch { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+        .det-info { flex: 1; min-width: 0; }
+        .det-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .det-meta { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-muted); }
+        .det-del {
+            border: none; background: transparent; color: var(--ink-muted);
+            cursor: pointer; font-size: 14px; padding: 2px 5px; border-radius: 4px;
+        }
+        .det-del:hover { background: var(--err-bg); color: var(--err); }
+
+        .toast {
+            position: fixed; bottom: 20px; right: 20px; z-index: 90;
+            background: var(--brand); color: #fff; padding: 10px 16px;
+            border-radius: 8px; font-size: 13px; display: none;
+            box-shadow: 0 10px 24px rgba(0,0,0,0.25);
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <div class="brand-mark">M</div>
+            <div>
+                <div class="brand-title">Magnum OBB Label Review</div>
+                <div class="brand-sub">Opción B · 100 imágenes · TTA 4× (best.pt) + YOLO-World (29 clases)</div>
+            </div>
+        </div>
+        <div class="stats-bar">
+            <span id="statAccepted" class="stat-pill ok">Aceptadas: 0</span>
+            <span id="statRejected" class="stat-pill err">Rechazadas: 0</span>
+            <span id="statPending" class="stat-pill">Pendientes: 0</span>
+            <button id="btnExport" class="btn btn-primary" type="button">Exportar dataset aprobado</button>
+        </div>
+    </header>
+
+    <main class="workbench">
+        <!-- Left Sidebar -->
+        <aside class="sidebar-left">
+            <div class="filter-row" id="filterRow">
+                <button class="filter-btn active" data-filter="all">Todas</button>
+                <button class="filter-btn" data-filter="pending">Pend.</button>
+                <button class="filter-btn" data-filter="accepted">Acep.</button>
+                <button class="filter-btn" data-filter="rejected">Rech.</button>
+            </div>
+            <div id="itemList" class="item-list"></div>
+        </aside>
+
+        <!-- Center Stage -->
+        <section class="stage-wrap">
+            <div class="stage-toolbar">
+                <div class="toolbar-group">
+                    <span id="stageFilename" class="stage-info">—</span>
+                </div>
+                <div class="toolbar-group">
+                    <button id="btnModeSelect" class="btn active-mode" type="button">Seleccionar</button>
+                    <button id="btnModeDraw" class="btn" type="button">+ Dibujar caja (D)</button>
+                    <label style="font-size: 12px; display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                        <input id="chkLabels" type="checkbox" checked> Etiquetas
+                    </label>
+                </div>
+            </div>
+            <div id="canvasHost" class="stage-canvas-host">
+                <canvas id="canvas"></canvas>
+            </div>
+            <div class="stage-footer">
+                <div>
+                    <span class="kbd">←</span> <span class="kbd">→</span> Navegar ·
+                    <span class="kbd">A</span> Aceptar ·
+                    <span class="kbd">R</span> Rechazar ·
+                    <span class="kbd">D</span> Dibujar caja ·
+                    <span class="kbd">Supr</span> Borrar caja seleccionada
+                </div>
+                <span id="stageZoomInfo" class="stage-info"></span>
+            </div>
+        </section>
+
+        <!-- Right Inspector -->
+        <aside class="sidebar-right">
+            <div class="review-actions">
+                <div id="statusBanner" class="status-banner">PENDIENTE DE REVISIÓN</div>
+                <div class="decision-pair">
+                    <button id="btnAccept" class="btn btn-ok" type="button">Aceptar (A)</button>
+                    <button id="btnReject" class="btn btn-err" type="button">Rechazar (R)</button>
+                </div>
+                <div class="nav-pair">
+                    <button id="btnPrev" class="btn" type="button">← Anterior</button>
+                    <button id="btnNext" class="btn" type="button">Siguiente →</button>
+                </div>
+            </div>
+
+            <div class="editor-box">
+                <div class="editor-label" id="editorLabel">Clase para caja seleccionada / nueva</div>
+                <select id="skuSelect" class="select-sku"></select>
+                <div style="display:flex; gap:8px;">
+                    <button id="btnDeleteSelected" class="btn" type="button" style="flex:1; color: var(--err);">Eliminar caja</button>
+                </div>
+            </div>
+
+            <div class="det-header">
+                <span>Detecciones en esta imagen</span>
+                <span id="detCount">0</span>
+            </div>
+            <div id="detList" class="det-list"></div>
+        </aside>
+    </main>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        const PALETTE = [
+            '#E63946', '#2A9D8F', '#E9C46A', '#F4A261', '#457B9D', '#9B5DE5',
+            '#00BBF9', '#F15BB5', '#00F5D4', '#FF6B6B', '#4ECDC4', '#FFD166',
+            '#06D6A0', '#118AB2', '#EF476F', '#8338EC', '#FF006E', '#3A86FF',
+            '#FB5607', '#FFBE0B', '#8AC926', '#1982C4', '#6A4C93', '#FF595E',
+            '#2EC4B6', '#E71D36', '#FF9F1C', '#06AED5', '#DD1C1A'
+        ];
+
+        let state = null;
+        let currentIdx = 0;
+        let currentFilter = 'all';
+        let selectedBoxId = null;
+        let drawMode = false;
+        let isDrawing = false;
+        let dragStart = null;
+        let dragCurrent = null;
+        let currentImage = new Image();
+        let imageLoaded = false;
+
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const canvasHost = document.getElementById('canvasHost');
+        const itemList = document.getElementById('itemList');
+        const detList = document.getElementById('detList');
+        const skuSelect = document.getElementById('skuSelect');
+        const chkLabels = document.getElementById('chkLabels');
+        const toast = document.getElementById('toast');
+
+        function showToast(msg) {
+            toast.textContent = msg;
+            toast.style.display = 'block';
+            clearTimeout(toast._t);
+            toast._t = setTimeout(() => { toast.style.display = 'none'; }, 2600);
+        }
+
+        function colorForClass(cls) {
+            return PALETTE[Math.abs(Number(cls) || 0) % PALETTE.length];
+        }
+
+        function shortLabel(name) {
+            return String(name || '')
+                .replace(/^HOLANDA\s+/i, '')
+                .replace(/\s+\d+X\d+ML$/i, '')
+                .replace(/\s+MPK.*$/i, '');
+        }
+
+        async function init() {
+            const res = await fetch('/api/state');
+            state = await res.json();
+
+            const entries = Object.entries(state.classes).sort((a, b) => Number(a[0]) - Number(b[0]));
+            skuSelect.innerHTML = entries.map(([id, name]) =>
+                `<option value="${id}">${id}: ${name}</option>`
+            ).join('');
+
+            updateStats();
+            renderSidebar();
+            if (state.items.length > 0) {
+                selectImage(0);
+            }
+        }
+
+        function updateStats() {
+            let acc = 0, rej = 0, pen = 0;
+            for (const it of state.items) {
+                if (it.status === 'accepted') acc++;
+                else if (it.status === 'rejected') rej++;
+                else pen++;
+            }
+            document.getElementById('statAccepted').textContent = `Aceptadas: ${acc}`;
+            document.getElementById('statRejected').textContent = `Rechazadas: ${rej}`;
+            document.getElementById('statPending').textContent = `Pendientes: ${pen}`;
+        }
+
+        function getFilteredIndices() {
+            return state.items
+                .filter(it => currentFilter === 'all' || it.status === currentFilter)
+                .map(it => it.index);
+        }
+
+        function renderSidebar() {
+            const indices = getFilteredIndices();
+            itemList.innerHTML = indices.map(idx => {
+                const it = state.items[idx];
+                const sel = idx === currentIdx ? 'selected' : '';
+                return `
+                    <div class="list-row ${sel}" data-idx="${idx}">
+                        <div class="row-left">
+                            <span class="dot ${it.status}"></span>
+                            <span class="row-name">${idx + 1}. ${it.filename}</span>
+                        </div>
+                        <span class="row-count">${it.boxes.length}</span>
+                    </div>`;
+            }).join('');
+        }
+
+        function selectImage(idx) {
+            if (idx < 0 || idx >= state.items.length) return;
+            currentIdx = idx;
+            selectedBoxId = null;
+            imageLoaded = false;
+
+            const item = state.items[currentIdx];
+            document.getElementById('stageFilename').textContent = `#${currentIdx + 1}/${state.items.length} · ${item.filename} (${item.width}×${item.height})`;
+            updateStatusBanner(item.status);
+            renderSidebar();
+            renderDetList();
+
+            currentImage = new Image();
+            currentImage.onload = () => {
+                imageLoaded = true;
+                resizeAndDraw();
+            };
+            currentImage.src = `/api/image/${currentIdx}`;
+        }
+
+        function updateStatusBanner(status) {
+            const b = document.getElementById('statusBanner');
+            b.className = `status-banner ${status}`;
+            b.textContent = status === 'accepted' ? 'ACEPTADA' : status === 'rejected' ? 'RECHAZADA' : 'PENDIENTE DE REVISIÓN';
+        }
+
+        function resizeAndDraw() {
+            if (!imageLoaded) return;
+            const hostW = canvasHost.clientWidth - 24;
+            const hostH = canvasHost.clientHeight - 24;
+            const scale = Math.min(hostW / currentImage.naturalWidth, hostH / currentImage.naturalHeight, 1.0);
+            canvas.width = Math.max(1, Math.round(currentImage.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(currentImage.naturalHeight * scale));
+            document.getElementById('stageZoomInfo').textContent = `Escala ${Math.round(scale * 100)}%`;
+            drawCanvas();
+        }
+
+        function drawCanvas() {
+            if (!imageLoaded) return;
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+            ctx.drawImage(currentImage, 0, 0, w, h);
+
+            const item = state.items[currentIdx];
+            const showLabels = chkLabels.checked;
+
+            for (const box of item.boxes) {
+                const isSel = box.id === selectedBoxId;
+                const col = colorForClass(box.cls);
+                const pts = box.points.map(([nx, ny]) => [nx * w, ny * h]);
+
+                ctx.beginPath();
+                ctx.moveTo(pts[0][0], pts[0][1]);
+                for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+                ctx.closePath();
+
+                ctx.fillStyle = isSel ? col + '55' : col + '26';
+                ctx.fill();
+                ctx.lineWidth = isSel ? 3.2 : 1.8;
+                ctx.strokeStyle = isSel ? '#FFFFFF' : col;
+                ctx.stroke();
+
+                if (showLabels || isSel) {
+                    const text = `${shortLabel(box.label)} ${Math.round((box.conf || 1) * 100)}%`;
+                    ctx.font = '600 11px "Instrument Sans", sans-serif';
+                    const tw = ctx.measureText(text).width + 8;
+                    const lx = Math.max(0, Math.min(w - tw, Math.min(...pts.map(p => p[0]))));
+                    const ly = Math.max(16, Math.min(...pts.map(p => p[1])));
+
+                    ctx.fillStyle = col;
+                    ctx.fillRect(lx, ly - 15, tw, 15);
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillText(text, lx + 4, ly - 4);
+                }
+            }
+
+            if (isDrawing && dragStart && dragCurrent) {
+                const x = Math.min(dragStart.x, dragCurrent.x);
+                const y = Math.min(dragStart.y, dragCurrent.y);
+                const rw = Math.abs(dragCurrent.x - dragStart.x);
+                const rh = Math.abs(dragCurrent.y - dragStart.y);
+                ctx.strokeStyle = '#FFD166';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 4]);
+                ctx.strokeRect(x, y, rw, rh);
+                ctx.setLineDash([]);
+            }
+        }
+
+        function pointInPoly(px, py, poly) {
+            let inside = false;
+            for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+                const xi = poly[i][0], yi = poly[i][1];
+                const xj = poly[j][0], yj = poly[j][1];
+                const intersect = ((yi > py) !== (yj > py)) &&
+                    (px < (xj - xi) * (py - yi) / ((yj - yi) || 1e-9) + xi);
+                if (intersect) inside = !inside;
+            }
+            return inside;
+        }
+
+        function renderDetList() {
+            const item = state.items[currentIdx];
+            document.getElementById('detCount').textContent = item.boxes.length;
+            detList.innerHTML = item.boxes.map(b => {
+                const isSel = b.id === selectedBoxId ? 'selected' : '';
+                const col = colorForClass(b.cls);
+                return `
+                    <div class="det-card ${isSel}" data-box-id="${b.id}">
+                        <span class="det-swatch" style="background:${col}"></span>
+                        <div class="det-info">
+                            <div class="det-name" title="${b.label}">${shortLabel(b.label)}</div>
+                            <div class="det-meta">cls ${b.cls} · conf ${Math.round((b.conf || 1) * 100)}%</div>
+                        </div>
+                        <button class="det-del" data-del-id="${b.id}" title="Eliminar">×</button>
+                    </div>`;
+            }).join('');
+
+            const selBox = item.boxes.find(b => b.id === selectedBoxId);
+            if (selBox) {
+                skuSelect.value = String(selBox.cls);
+                document.getElementById('editorLabel').textContent = `Editando caja ${selBox.id}`;
+            } else {
+                document.getElementById('editorLabel').textContent = 'Clase para nueva caja (modo dibujar)';
+            }
+        }
+
+        async function persistCurrent(payload) {
+            const res = await fetch(`/api/item/${currentIdx}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            const updated = await res.json();
+            state.items[currentIdx] = updated;
+            updateStats();
+            updateStatusBanner(updated.status);
+            renderSidebar();
+            renderDetList();
+            drawCanvas();
+        }
+
+        async function setStatusAndAdvance(newStatus) {
+            await persistCurrent({ status: newStatus });
+            showToast(newStatus === 'accepted' ? 'Imagen aceptada y guardada' : 'Imagen marcada como rechazada');
+            // Avanzar a la siguiente imagen disponible
+            const nextPending = state.items.findIndex((it, i) => i > currentIdx && it.status === 'pending');
+            if (nextPending !== -1) {
+                selectImage(nextPending);
+            } else if (currentIdx + 1 < state.items.length) {
+                selectImage(currentIdx + 1);
+            }
+        }
+
+        function setDrawMode(enabled) {
+            drawMode = enabled;
+            document.getElementById('btnModeDraw').classList.toggle('active-mode', enabled);
+            document.getElementById('btnModeSelect').classList.toggle('active-mode', !enabled);
+            canvas.style.cursor = enabled ? 'crosshair' : 'pointer';
+        }
+
+        function getCanvasCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: (e.clientX - rect.left) * (canvas.width / rect.width),
+                y: (e.clientY - rect.top) * (canvas.height / rect.height),
+            };
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            if (!imageLoaded) return;
+            const pos = getCanvasCoords(e);
+
+            if (drawMode) {
+                isDrawing = true;
+                dragStart = pos;
+                dragCurrent = pos;
+                return;
+            }
+
+            const item = state.items[currentIdx];
+            const w = canvas.width, h = canvas.height;
+            let hit = null;
+            for (let i = item.boxes.length - 1; i >= 0; i--) {
+                const poly = item.boxes[i].points.map(([nx, ny]) => [nx * w, ny * h]);
+                if (pointInPoly(pos.x, pos.y, poly)) {
+                    hit = item.boxes[i];
+                    break;
+                }
+            }
+            selectedBoxId = hit ? hit.id : null;
+            renderDetList();
+            drawCanvas();
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (!isDrawing) return;
+            dragCurrent = getCanvasCoords(e);
+            drawCanvas();
+        });
+
+        window.addEventListener('mouseup', async () => {
+            if (!isDrawing || !dragStart || !dragCurrent) return;
+            isDrawing = false;
+            const x1 = Math.min(dragStart.x, dragCurrent.x) / canvas.width;
+            const y1 = Math.min(dragStart.y, dragCurrent.y) / canvas.height;
+            const x2 = Math.max(dragStart.x, dragCurrent.x) / canvas.width;
+            const y2 = Math.max(dragStart.y, dragCurrent.y) / canvas.height;
+            dragStart = null;
+            dragCurrent = null;
+
+            if ((x2 - x1) < 0.015 || (y2 - y1) < 0.015) {
+                drawCanvas();
+                return;
+            }
+
+            const cls = Number(skuSelect.value);
+            const item = state.items[currentIdx];
+            const newId = `m_${Date.now().toString(36)}`;
+            const newBox = {
+                id: newId,
+                cls,
+                label: state.classes[String(cls)] || `Clase_${cls}`,
+                conf: 1.0,
+                points: [[x1, y1], [x2, y1], [x2, y2], [x1, y2]],
+            };
+            selectedBoxId = newId;
+            await persistCurrent({ boxes: [...item.boxes, newBox] });
+            showToast('Caja agregada');
+        });
+
+        // UI Event Listeners
+        document.getElementById('filterRow').addEventListener('click', (e) => {
+            const btn = e.target.closest('.filter-btn');
+            if (!btn) return;
+            currentFilter = btn.dataset.filter;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b === btn));
+            renderSidebar();
+        });
+
+        itemList.addEventListener('click', (e) => {
+            const row = e.target.closest('.list-row');
+            if (row) selectImage(Number(row.dataset.idx));
+        });
+
+        detList.addEventListener('click', async (e) => {
+            const delBtn = e.target.closest('.det-del');
+            if (delBtn) {
+                e.stopPropagation();
+                const delId = delBtn.dataset.delId;
+                const item = state.items[currentIdx];
+                if (selectedBoxId === delId) selectedBoxId = null;
+                await persistCurrent({ boxes: item.boxes.filter(b => b.id !== delId) });
+                return;
+            }
+            const card = e.target.closest('.det-card');
+            if (card) {
+                selectedBoxId = card.dataset.boxId;
+                renderDetList();
+                drawCanvas();
+            }
+        });
+
+        skuSelect.addEventListener('change', async () => {
+            if (!selectedBoxId) return;
+            const cls = Number(skuSelect.value);
+            const item = state.items[currentIdx];
+            const updatedBoxes = item.boxes.map(b =>
+                b.id === selectedBoxId
+                    ? { ...b, cls, label: state.classes[String(cls)] || b.label }
+                    : b
+            );
+            await persistCurrent({ boxes: updatedBoxes });
+        });
+
+        document.getElementById('btnDeleteSelected').addEventListener('click', async () => {
+            if (!selectedBoxId) return;
+            const item = state.items[currentIdx];
+            const idToDel = selectedBoxId;
+            selectedBoxId = null;
+            await persistCurrent({ boxes: item.boxes.filter(b => b.id !== idToDel) });
+        });
+
+        document.getElementById('btnAccept').addEventListener('click', () => setStatusAndAdvance('accepted'));
+        document.getElementById('btnReject').addEventListener('click', () => setStatusAndAdvance('rejected'));
+        document.getElementById('btnPrev').addEventListener('click', () => selectImage(currentIdx - 1));
+        document.getElementById('btnNext').addEventListener('click', () => selectImage(currentIdx + 1));
+        document.getElementById('btnModeSelect').addEventListener('click', () => setDrawMode(false));
+        document.getElementById('btnModeDraw').addEventListener('click', () => setDrawMode(true));
+        chkLabels.addEventListener('change', drawCanvas);
+
+        document.getElementById('btnExport').addEventListener('click', async () => {
+            const res = await fetch('/api/export', { method: 'POST' });
+            const data = await res.json();
+            if (!res.ok) {
+                showToast(data.detail || 'Error al exportar');
+                return;
+            }
+            showToast(`Exportadas ${data.accepted_images} imágenes (${data.total_boxes} cajas) en dataset_aprobado/`);
+        });
+
+        window.addEventListener('resize', resizeAndDraw);
+        document.addEventListener('keydown', async (e) => {
+            if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+            const k = e.key.toLowerCase();
+            if (e.key === 'ArrowRight') selectImage(currentIdx + 1);
+            else if (e.key === 'ArrowLeft') selectImage(currentIdx - 1);
+            else if (k === 'a') setStatusAndAdvance('accepted');
+            else if (k === 'r') setStatusAndAdvance('rejected');
+            else if (k === 'd') setDrawMode(!drawMode);
+            else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedBoxId) {
+                const item = state.items[currentIdx];
+                const idToDel = selectedBoxId;
+                selectedBoxId = null;
+                await persistCurrent({ boxes: item.boxes.filter(b => b.id !== idToDel) });
+            }
+        });
+
+        init();
+    </script>
+</body>
+</html>
