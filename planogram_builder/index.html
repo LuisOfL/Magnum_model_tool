@@ -65,6 +65,9 @@
             transition: all 0.14s ease;
         }
         .btn:hover { border-color: var(--ink); background: var(--bg-canvas); }
+        .btn:disabled { opacity: 0.38; cursor: not-allowed; pointer-events: none; }
+        .btn-icon { padding: 7px 10px; }
+        .btn-group-hist { display: inline-flex; align-items: center; gap: 4px; }
         .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
         .btn-primary:hover { background: #3A2A20; border-color: #3A2A20; }
         .btn-ok { background: var(--ok); border-color: var(--ok); color: #fff; }
@@ -481,6 +484,14 @@
         </div>
         <div class="top-actions" id="editorTopActions" style="display:none;">
             <button id="btnBackTemplates" class="btn" type="button">← Cambiar plantilla</button>
+            <div class="btn-group-hist">
+                <button id="btnUndo" class="btn btn-icon" type="button" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+                </button>
+                <button id="btnRedo" class="btn btn-icon" type="button" title="Rehacer (Ctrl+Y / Ctrl+Shift+Z)" aria-label="Rehacer" disabled>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+                </button>
+            </div>
             <button id="btnClearAll" class="btn" type="button">Limpiar todo</button>
             <button id="btnExportJson" class="btn" type="button">Exportar JSON</button>
             <button id="btnPrintPdf" class="btn" type="button">Imprimir / PDF</button>
@@ -504,9 +515,9 @@
     <main id="editorWorkspace" class="workspace" style="display:none;">
         <!-- Left Controls -->
         <aside class="panel-side">
-            <!-- 1. Active Template -->
+            <!-- 1. Active Template & Sub-grid Precision -->
             <div class="section-block">
-                <div class="block-title">1. Plantilla seleccionada</div>
+                <div class="block-title">1. Plantilla y rejillas físicas</div>
                 <div class="active-tpl-card">
                     <div id="activeTplThumb" class="active-tpl-thumb"></div>
                     <div class="active-tpl-info">
@@ -516,6 +527,30 @@
                 </div>
                 <button id="btnChangeTemplate" class="btn" type="button" style="justify-content:center;">Cambiar plantilla</button>
                 <div class="tpl-mini-grid" id="quickTplRow"></div>
+
+                <div class="field" style="margin-top:6px;">
+                    <label>Cuadrícula de pintura (subdivisiones por espacio)</label>
+                    <div class="chip-row" id="subPresetRow">
+                        <button type="button" class="chip" data-sub="1x1" title="Bloque completo por espacio">1×1</button>
+                        <button type="button" class="chip" data-sub="2x2" title="Mitades (2×2 por espacio)">2×2</button>
+                        <button type="button" class="chip" data-sub="3x3" title="Tercios (3×3 por espacio)">3×3</button>
+                        <button type="button" class="chip" data-sub="4x4" title="Cuartos (4×4 por espacio)">4×4</button>
+                        <button type="button" class="chip" data-sub="2x4" title="2 columnas × 4 filas por espacio">2×4</button>
+                    </div>
+                    <div class="grid-dims" style="margin-top:4px;">
+                        <div class="field">
+                            <label for="inpSubCols">Sub-cols / espacio</label>
+                            <input id="inpSubCols" class="input-num" type="number" min="1" max="6" value="2">
+                        </div>
+                        <div class="field">
+                            <label for="inpSubRows">Sub-filas / espacio</label>
+                            <input id="inpSubRows" class="input-num" type="number" min="1" max="6" value="2">
+                        </div>
+                    </div>
+                    <div id="subGridSummary" style="font-size:11px; color:var(--ink-muted); font-family:var(--font-mono); margin-top:2px;">
+                        —
+                    </div>
+                </div>
             </div>
 
             <!-- 2. Tool Mode -->
@@ -641,22 +676,97 @@
         const FREEZER_ASPECT = 1.6; // Proporción realista del congelador (ancho / alto)
 
         let activeTemplate = null;
-        let cols = 3;
-        let rows = 1;
+        let tplCols = 3;
+        let tplRows = 1;
+        let subCols = 2;
+        let subRows = 2;
+        let cols = 6;
+        let rows = 2;
         let cellW = 120;
-        let cellH = 360;
+        let cellH = 180;
         let activeTool = 'zone'; // zone | grid_v | grid_h | select
         let activeFamily = FAMILIES[0];
         let activeOrientation = 'auto';
         let zones = [];
-        let vDividers = new Set(); // Líneas verticales de rejilla (índices de columna)
-        let hDividers = new Set(); // Líneas horizontales de rejilla (índices de fila)
+        let vDividers = new Set(); // Líneas verticales de rejilla física (índices en la cuadrícula de pintura)
+        let hDividers = new Set(); // Líneas horizontales de rejilla física (índices en la cuadrícula de pintura)
         let selectedZoneId = null;
 
         let isDragging = false;
         let dragStartCell = null;
         let dragCurrCell = null;
         let hoverLine = null;
+
+        // Historial Deshacer / Rehacer
+        const MAX_HISTORY = 60;
+        let undoStack = [];
+        let redoStack = [];
+        let labelEditDirty = false;
+        const btnUndo = document.getElementById('btnUndo');
+        const btnRedo = document.getElementById('btnRedo');
+
+        function captureState() {
+            return {
+                subCols,
+                subRows,
+                cols,
+                rows,
+                zones: zones.map(z => ({ ...z })),
+                vDividers: [...vDividers],
+                hDividers: [...hDividers],
+                selectedZoneId,
+            };
+        }
+
+        function applyState(snap) {
+            subCols = snap.subCols;
+            subRows = snap.subRows;
+            cols = snap.cols;
+            rows = snap.rows;
+            zones = snap.zones.map(z => ({ ...z }));
+            vDividers = new Set(snap.vDividers);
+            hDividers = new Set(snap.hDividers);
+            selectedZoneId = snap.selectedZoneId;
+            updateActiveTemplateUI();
+            resizeCanvas();
+            renderZoneList();
+            drawEditor();
+            updateHistoryButtons();
+        }
+
+        function updateHistoryButtons() {
+            btnUndo.disabled = undoStack.length === 0;
+            btnRedo.disabled = redoStack.length === 0;
+        }
+
+        function pushHistory() {
+            undoStack.push(captureState());
+            if (undoStack.length > MAX_HISTORY) undoStack.shift();
+            redoStack = [];
+            updateHistoryButtons();
+        }
+
+        function resetHistory() {
+            undoStack = [];
+            redoStack = [];
+            updateHistoryButtons();
+        }
+
+        function undoAction() {
+            if (undoStack.length === 0) return;
+            redoStack.push(captureState());
+            const prev = undoStack.pop();
+            applyState(prev);
+            showToast('Acción deshecha');
+        }
+
+        function redoAction() {
+            if (redoStack.length === 0) return;
+            undoStack.push(captureState());
+            const next = redoStack.pop();
+            applyState(next);
+            showToast('Acción rehecha');
+        }
 
         const templateScreen = document.getElementById('templateScreen');
         const editorWorkspace = document.getElementById('editorWorkspace');
@@ -666,6 +776,10 @@
         const activeTplName = document.getElementById('activeTplName');
         const activeTplMeta = document.getElementById('activeTplMeta');
         const quickTplRow = document.getElementById('quickTplRow');
+        const subPresetRow = document.getElementById('subPresetRow');
+        const inpSubCols = document.getElementById('inpSubCols');
+        const inpSubRows = document.getElementById('inpSubRows');
+        const subGridSummary = document.getElementById('subGridSummary');
 
         const canvas = document.getElementById('editorCanvas');
         const ctx = canvas.getContext('2d');
@@ -702,8 +816,53 @@
         function setDefaultDividersForTemplate(tpl) {
             vDividers = new Set();
             hDividers = new Set();
-            for (let c = 1; c < tpl.cols; c++) vDividers.add(c);
-            for (let r = 1; r < tpl.rows; r++) hDividers.add(r);
+            for (let c = 1; c < tpl.cols; c++) vDividers.add(c * subCols);
+            for (let r = 1; r < tpl.rows; r++) hDividers.add(r * subRows);
+        }
+
+        function setSubdivision(newSubCols, newSubRows) {
+            const sc = Math.max(1, Math.min(6, Math.round(Number(newSubCols) || 1)));
+            const sr = Math.max(1, Math.min(6, Math.round(Number(newSubRows) || 1)));
+            if (!activeTemplate) {
+                subCols = sc;
+                subRows = sr;
+                return;
+            }
+            const oldCols = cols;
+            const oldRows = rows;
+            const newCols = tplCols * sc;
+            const newRows = tplRows * sr;
+
+            if (oldCols > 0 && oldRows > 0 && (newCols !== oldCols || newRows !== oldRows)) {
+                pushHistory();
+                const nextV = new Set();
+                for (const c of vDividers) {
+                    const mapped = Math.round((c / oldCols) * newCols);
+                    if (mapped > 0 && mapped < newCols) nextV.add(mapped);
+                }
+                const nextH = new Set();
+                for (const r of hDividers) {
+                    const mapped = Math.round((r / oldRows) * newRows);
+                    if (mapped > 0 && mapped < newRows) nextH.add(mapped);
+                }
+                vDividers = nextV;
+                hDividers = nextH;
+
+                zones = zones.map(z => {
+                    const nc1 = Math.max(0, Math.min(newCols - 1, Math.round((z.c1 / oldCols) * newCols)));
+                    const nc2 = Math.max(nc1, Math.min(newCols - 1, Math.round(((z.c2 + 1) / oldCols) * newCols) - 1));
+                    const nr1 = Math.max(0, Math.min(newRows - 1, Math.round((z.r1 / oldRows) * newRows)));
+                    const nr2 = Math.max(nr1, Math.min(newRows - 1, Math.round(((z.r2 + 1) / oldRows) * newRows) - 1));
+                    return { ...z, c1: nc1, r1: nr1, c2: nc2, r2: nr2 };
+                });
+            }
+
+            subCols = sc;
+            subRows = sr;
+            cols = newCols;
+            rows = newRows;
+            updateActiveTemplateUI();
+            resizeCanvas();
         }
 
         function renderTemplateGallery() {
@@ -755,8 +914,15 @@
             if (!activeTemplate) return;
             activeTplThumb.innerHTML = buildTemplateSvg(activeTemplate, 4.5);
             activeTplName.textContent = activeTemplate.name;
-            activeTplMeta.textContent = `${activeTemplate.cols}×${activeTemplate.rows} · ${activeTemplate.cols * activeTemplate.rows} espacios`;
-            topbarSub.textContent = `Plantilla activa: ${activeTemplate.name} (${activeTemplate.cols}×${activeTemplate.rows}) · Edita zonas y exporta PNG`;
+            activeTplMeta.textContent = `Rejillas ${tplCols}×${tplRows} (${tplCols * tplRows} espacios)`;
+            topbarSub.textContent = `Plantilla ${activeTemplate.name} · Rejillas ${tplCols}×${tplRows} · Cuadrícula de pintura ${cols}×${rows}`;
+            inpSubCols.value = subCols;
+            inpSubRows.value = subRows;
+            subGridSummary.textContent = `Cuadrícula: ${cols}×${rows} (${cols * rows} celdas · ${subCols}×${subRows} por espacio)`;
+            const curPreset = `${subCols}x${subRows}`;
+            subPresetRow.querySelectorAll('[data-sub]').forEach(btn => {
+                btn.classList.toggle('active-chip', btn.dataset.sub === curPreset);
+            });
             quickTplRow.querySelectorAll('[data-qtpl]').forEach(btn => {
                 btn.classList.toggle('active-chip', btn.dataset.qtpl === activeTemplate.id);
             });
@@ -768,18 +934,23 @@
                 if (!ok) return;
             }
             activeTemplate = tpl;
-            cols = tpl.cols;
-            rows = tpl.rows;
+            tplCols = tpl.cols;
+            tplRows = tpl.rows;
+            subCols = 2;
+            subRows = tpl.rows === 1 ? 4 : 2;
+            cols = tplCols * subCols;
+            rows = tplRows * subRows;
             zones = [];
             selectedZoneId = null;
             setDefaultDividersForTemplate(tpl);
+            resetHistory();
             updateActiveTemplateUI();
 
             templateScreen.style.display = 'none';
             editorWorkspace.style.display = 'grid';
             editorTopActions.style.display = 'flex';
             resizeCanvas();
-            showToast(`Plantilla "${tpl.name}" cargada`);
+            showToast(`Plantilla "${tpl.name}" cargada (cuadrícula ${cols}×${rows})`);
         }
 
         function showTemplateScreen() {
@@ -872,31 +1043,47 @@
             targetCtx.fillStyle = '#FFFFFF';
             targetCtx.fillRect(0, 0, width, height);
 
-            // Cuadrícula de edición y etiquetas sutiles para espacios vacíos (solo en editor, no en PNG exportado)
+            // Cuadrícula de edición (sub-celdas punteadas) y números de espacios físicos (solo en editor, no en PNG exportado)
             if (showEditGrid) {
-                targetCtx.strokeStyle = '#E6E3DB';
+                targetCtx.save();
+                targetCtx.strokeStyle = '#DFDCD3';
                 targetCtx.lineWidth = 1;
+                targetCtx.setLineDash([4, 4]);
                 for (let c = 1; c < cols; c++) {
+                    if (vDividers.has(c)) continue;
                     const x = Math.round(c * cw) + 0.5;
                     targetCtx.beginPath(); targetCtx.moveTo(x, 0); targetCtx.lineTo(x, height); targetCtx.stroke();
                 }
                 for (let r = 1; r < rows; r++) {
+                    if (hDividers.has(r)) continue;
                     const y = Math.round(r * ch) + 0.5;
                     targetCtx.beginPath(); targetCtx.moveTo(0, y); targetCtx.lineTo(width, y); targetCtx.stroke();
                 }
+                targetCtx.restore();
 
-                // Número sutil de espacio en celdas vacías
+                // Número sutil de espacio físico (plantilla) en espacios vacíos
                 targetCtx.save();
                 targetCtx.fillStyle = '#C9C4B8';
                 targetCtx.font = '600 13px "JetBrains Mono", monospace';
                 targetCtx.textAlign = 'center';
                 targetCtx.textBaseline = 'middle';
+                const slotW = width / tplCols;
+                const slotH = height / tplRows;
                 let slotIdx = 1;
-                for (let r = 0; r < rows; r++) {
-                    for (let c = 0; c < cols; c++) {
-                        if (!zoneAtCell(c, r)) {
-                            const cx = c * cw + cw * 0.5;
-                            const cy = r * ch + ch * 0.5;
+                for (let tr = 0; tr < tplRows; tr++) {
+                    for (let tc = 0; tc < tplCols; tc++) {
+                        const centerC = Math.min(cols - 1, Math.floor((tc + 0.5) * subCols));
+                        const centerR = Math.min(rows - 1, Math.floor((tr + 0.5) * subRows));
+                        const slotC1 = tc * subCols;
+                        const slotC2 = slotC1 + subCols - 1;
+                        const slotR1 = tr * subRows;
+                        const slotR2 = slotR1 + subRows - 1;
+                        const hasAnyZoneInSlot = zones.some(
+                            z => !(z.c2 < slotC1 || z.c1 > slotC2 || z.r2 < slotR1 || z.r1 > slotR2)
+                        );
+                        if (!hasAnyZoneInSlot && !zoneAtCell(centerC, centerR)) {
+                            const cx = tc * slotW + slotW * 0.5;
+                            const cy = tr * slotH + slotH * 0.5;
                             targetCtx.fillText(String(slotIdx).padStart(2, '0'), cx, cy);
                         }
                         slotIdx++;
@@ -905,14 +1092,16 @@
                 targetCtx.restore();
             }
 
-            // Dibujar zonas de productos / familias
+            // 1) Dibujar rellenos de zonas de productos / familias
+            const zoneRects = [];
             for (const z of zones) {
                 const fam = familyById(z.family);
-                const pad = showEditGrid ? 2 : Math.max(3, Math.round(Math.min(cw, ch) * 0.04));
+                const pad = showEditGrid ? 2 : Math.max(3, Math.round(Math.min(cw, ch) * 0.035));
                 const x = z.c1 * cw + pad;
                 const y = z.r1 * ch + pad;
                 const w = (z.c2 - z.c1 + 1) * cw - pad * 2;
                 const h = (z.r2 - z.r1 + 1) * ch - pad * 2;
+                zoneRects.push({ z, fam, x, y, w, h });
 
                 targetCtx.fillStyle = fam.bg;
                 targetCtx.beginPath();
@@ -925,8 +1114,41 @@
                     targetCtx.lineWidth = 3.5;
                     targetCtx.stroke();
                 }
+            }
 
-                // Texto limpio y de alto contraste optimizado para OCR
+            // 2) Rejillas / divisores físicos de canastilla (antes del texto para no cortar etiquetas OCR)
+            const divWidth = showEditGrid ? 5 : Math.max(8, Math.round(width * 0.007));
+            targetCtx.strokeStyle = '#FFFFFF';
+            targetCtx.lineWidth = divWidth + 3;
+            for (const c of vDividers) {
+                const x = c * cw;
+                targetCtx.beginPath(); targetCtx.moveTo(x, 0); targetCtx.lineTo(x, height); targetCtx.stroke();
+            }
+            for (const r of hDividers) {
+                const y = r * ch;
+                targetCtx.beginPath(); targetCtx.moveTo(0, y); targetCtx.lineTo(width, y); targetCtx.stroke();
+            }
+
+            targetCtx.strokeStyle = '#C8C4BA';
+            targetCtx.lineWidth = divWidth;
+            for (const c of vDividers) {
+                const x = c * cw;
+                targetCtx.beginPath(); targetCtx.moveTo(x, 0); targetCtx.lineTo(x, height); targetCtx.stroke();
+            }
+            for (const r of hDividers) {
+                const y = r * ch;
+                targetCtx.beginPath(); targetCtx.moveTo(0, y); targetCtx.lineTo(width, y); targetCtx.stroke();
+            }
+
+            // Marco interior sutil en exportación PNG para garantizar detección exacta del marco por el modelo IA
+            if (!showEditGrid) {
+                targetCtx.strokeStyle = '#C8C4BA';
+                targetCtx.lineWidth = 4;
+                targetCtx.strokeRect(2, 2, width - 4, height - 4);
+            }
+
+            // 3) Texto limpio y de alto contraste optimizado para OCR (encima de rellenos y rejillas)
+            for (const { z, fam, x, y, w, h } of zoneRects) {
                 const label = (z.label || fam.name).toUpperCase().trim();
                 const lines = label.split(/\s+/).length >= 2 && label.length > 10
                     ? [label.split(/\s+/)[0], label.split(/\s+/).slice(1).join(' ')]
@@ -937,15 +1159,16 @@
                 targetCtx.translate(x + w * 0.5, y + h * 0.5);
                 if (isVertical) targetCtx.rotate(-Math.PI / 2);
 
-                const availW = (isVertical ? h : w) * 0.86;
+                const availW = (isVertical ? h : w) * 0.88;
                 const availH = (isVertical ? w : h) * 0.78;
-                let fontSize = Math.min(availH / (lines.length * 1.25), 42);
-                fontSize = Math.max(11, fontSize);
+                const minFont = showEditGrid ? 9 : 13;
+                let fontSize = Math.min(availH / (lines.length * 1.25), 44);
+                fontSize = Math.max(minFont, fontSize);
 
                 targetCtx.font = `700 ${fontSize}px "Instrument Sans", Arial, sans-serif`;
                 const maxLineW = Math.max(...lines.map(l => targetCtx.measureText(l).width), 1);
                 if (maxLineW > availW) {
-                    fontSize = Math.max(10, fontSize * (availW / maxLineW));
+                    fontSize = Math.max(minFont, fontSize * (availW / maxLineW));
                     targetCtx.font = `700 ${fontSize}px "Instrument Sans", Arial, sans-serif`;
                 }
 
@@ -973,30 +1196,6 @@
                 targetCtx.setLineDash([6, 4]);
                 targetCtx.strokeRect(c1 * cw + 1, r1 * ch + 1, (c2 - c1 + 1) * cw - 2, (r2 - r1 + 1) * ch - 2);
                 targetCtx.setLineDash([]);
-            }
-
-            // Rejillas / divisores de canastilla
-            const divWidth = showEditGrid ? 5 : Math.max(8, Math.round(width * 0.007));
-            targetCtx.strokeStyle = '#FFFFFF';
-            targetCtx.lineWidth = divWidth + 3;
-            for (const c of vDividers) {
-                const x = c * cw;
-                targetCtx.beginPath(); targetCtx.moveTo(x, 0); targetCtx.lineTo(x, height); targetCtx.stroke();
-            }
-            for (const r of hDividers) {
-                const y = r * ch;
-                targetCtx.beginPath(); targetCtx.moveTo(0, y); targetCtx.lineTo(width, y); targetCtx.stroke();
-            }
-
-            targetCtx.strokeStyle = '#D0CDC5';
-            targetCtx.lineWidth = divWidth;
-            for (const c of vDividers) {
-                const x = c * cw;
-                targetCtx.beginPath(); targetCtx.moveTo(x, 0); targetCtx.lineTo(x, height); targetCtx.stroke();
-            }
-            for (const r of hDividers) {
-                const y = r * ch;
-                targetCtx.beginPath(); targetCtx.moveTo(0, y); targetCtx.lineTo(width, y); targetCtx.stroke();
             }
 
             // Indicador hover para modo rejilla
@@ -1081,6 +1280,7 @@
             if (activeTool === 'grid_v') {
                 const idx = Math.round(pos.x / cellW);
                 if (idx > 0 && idx < cols) {
+                    pushHistory();
                     if (vDividers.has(idx)) vDividers.delete(idx);
                     else vDividers.add(idx);
                     drawEditor();
@@ -1090,6 +1290,7 @@
             if (activeTool === 'grid_h') {
                 const idx = Math.round(pos.y / cellH);
                 if (idx > 0 && idx < rows) {
+                    pushHistory();
                     if (hDividers.has(idx)) hDividers.delete(idx);
                     else hDividers.add(idx);
                     drawEditor();
@@ -1142,6 +1343,7 @@
             dragCurrCell = null;
 
             const labelTxt = inpCustomText.value.trim() || activeFamily.name;
+            pushHistory();
             // Reemplazar si ya existe una zona exactamente con el mismo rango para evitar duplicados
             zones = zones.filter(z => !(z.c1 === c1 && z.r1 === r1 && z.c2 === c2 && z.r2 === r2));
             const newZone = {
@@ -1162,6 +1364,7 @@
             const cell = cellFromPos(getMousePos(e));
             const hit = zoneAtCell(cell.c, cell.r);
             if (hit) {
+                pushHistory();
                 zones = zones.filter(z => z.id !== hit.id);
                 if (selectedZoneId === hit.id) selectedZoneId = null;
                 renderZoneList();
@@ -1170,9 +1373,9 @@
             }
         });
 
-        // Build High-Res PNG Canvas (lossless, 1600px wide, crisp for 100% OCR)
+        // Build High-Res PNG Canvas (lossless, escalable para 100% OCR incluso en sub-celdas)
         function buildExportCanvas() {
-            const innerW = 1520;
+            const innerW = Math.max(1520, Math.min(2400, Math.round(cols * 135)));
             const innerH = Math.round(innerW / FREEZER_ASPECT);
             const showFrame = chkMotor.checked;
             const padX = showFrame ? 44 : 16;
@@ -1231,9 +1434,20 @@
             const serie = document.getElementById('inpSerie').value.trim() || 'DEFAULT';
             const payload = {
                 numero_serie: serie,
-                plantilla: activeTemplate ? activeTemplate.id : `${cols}x${rows}`,
+                plantilla: activeTemplate ? activeTemplate.id : `${tplCols}x${tplRows}`,
                 modo_extraccion: 'editor_plantilla',
-                grid: { cols, rows, v_dividers: [...vDividers].sort((a,b)=>a-b), h_dividers: [...hDividers].sort((a,b)=>a-b) },
+                grid: {
+                    cols: vDividers.size + 1,
+                    rows: hDividers.size + 1,
+                    template_cols: tplCols,
+                    template_rows: tplRows,
+                    sub_cols: subCols,
+                    sub_rows: subRows,
+                    paint_cols: cols,
+                    paint_rows: rows,
+                    v_dividers_norm: [...vDividers].sort((a,b)=>a-b).map(c => Number((c / cols).toFixed(5))),
+                    h_dividers_norm: [...hDividers].sort((a,b)=>a-b).map(r => Number((r / rows).toFixed(5))),
+                },
                 total_zonas: zones.length,
                 zonas: zones.map((z, i) => ({
                     id: `Z${String(i + 1).padStart(2, '0')}`,
@@ -1285,15 +1499,34 @@
         });
 
         // Controls Listeners
+        subPresetRow.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-sub]');
+            if (!btn) return;
+            const [sc, sr] = btn.dataset.sub.split('x').map(Number);
+            setSubdivision(sc, sr);
+            showToast(`Cuadrícula de pintura: ${cols}×${rows} (${sc}×${sr} por espacio)`);
+        });
+        inpSubCols.addEventListener('change', () => setSubdivision(inpSubCols.value, inpSubRows.value));
+        inpSubRows.addEventListener('change', () => setSubdivision(inpSubCols.value, inpSubRows.value));
+
         document.getElementById('btnBackTemplates').addEventListener('click', showTemplateScreen);
         document.getElementById('btnChangeTemplate').addEventListener('click', showTemplateScreen);
+        btnUndo.addEventListener('click', undoAction);
+        btnRedo.addEventListener('click', redoAction);
         document.getElementById('btnRestoreGrids').addEventListener('click', () => {
             if (!activeTemplate) return;
+            pushHistory();
             setDefaultDividersForTemplate(activeTemplate);
             drawEditor();
             showToast('Divisiones de la plantilla restauradas');
         });
-        document.getElementById('btnClearGrids').addEventListener('click', () => { vDividers.clear(); hDividers.clear(); drawEditor(); });
+        document.getElementById('btnClearGrids').addEventListener('click', () => {
+            if (vDividers.size === 0 && hDividers.size === 0) return;
+            pushHistory();
+            vDividers.clear();
+            hDividers.clear();
+            drawEditor();
+        });
 
         document.querySelectorAll('[data-tool]').forEach(btn => {
             btn.addEventListener('click', () => setTool(btn.dataset.tool));
@@ -1314,6 +1547,8 @@
         });
 
         document.getElementById('btnClearAll').addEventListener('click', () => {
+            if (zones.length === 0) return;
+            pushHistory();
             zones = [];
             selectedZoneId = null;
             renderZoneList();
@@ -1324,6 +1559,7 @@
             const del = e.target.closest('[data-del]');
             if (del) {
                 e.stopPropagation();
+                pushHistory();
                 zones = zones.filter(z => z.id !== del.dataset.del);
                 if (selectedZoneId === del.dataset.del) selectedZoneId = null;
                 renderZoneList();
@@ -1338,9 +1574,14 @@
             }
         });
 
+        editLabel.addEventListener('focus', () => { labelEditDirty = false; });
         editLabel.addEventListener('input', () => {
             const z = zones.find(x => x.id === selectedZoneId);
             if (!z) return;
+            if (!labelEditDirty) {
+                pushHistory();
+                labelEditDirty = true;
+            }
             z.label = editLabel.value.toUpperCase();
             renderZoneList();
             drawEditor();
@@ -1348,12 +1589,14 @@
         editFamily.addEventListener('change', () => {
             const z = zones.find(x => x.id === selectedZoneId);
             if (!z) return;
+            pushHistory();
             z.family = editFamily.value;
             renderZoneList();
             drawEditor();
         });
         document.getElementById('btnDeleteZone').addEventListener('click', () => {
             if (!selectedZoneId) return;
+            pushHistory();
             zones = zones.filter(z => z.id !== selectedZoneId);
             selectedZoneId = null;
             renderZoneList();
@@ -1362,7 +1605,21 @@
 
         document.addEventListener('keydown', (e) => {
             if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+            if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+                const k = e.key.toLowerCase();
+                if (k === 'z' && !e.shiftKey) {
+                    e.preventDefault();
+                    undoAction();
+                    return;
+                }
+                if (k === 'y' || (k === 'z' && e.shiftKey)) {
+                    e.preventDefault();
+                    redoAction();
+                    return;
+                }
+            }
             if ((e.key === 'Delete' || e.key === 'Backspace') && selectedZoneId) {
+                pushHistory();
                 zones = zones.filter(z => z.id !== selectedZoneId);
                 selectedZoneId = null;
                 renderZoneList();

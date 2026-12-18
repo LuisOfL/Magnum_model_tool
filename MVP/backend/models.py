@@ -11,7 +11,7 @@ if not hasattr(torch, "accelerator"):
 
 from ultralytics import YOLO
 from transformers import pipeline
-from config import MODEL_PATH, SEG_MODEL_PATH, CLASSES_PATH
+from config import MODEL_PATH, SEG_MODEL_PATH
 
 if not MODEL_PATH.exists():
     raise FileNotFoundError(f"No se encontró el modelo de detección: {MODEL_PATH}")
@@ -48,7 +48,7 @@ depth_model = depth_estimator.model.eval()
 depth_processor = depth_estimator.image_processor
 DEPTH_DEVICE = depth_model.device
 
-CLASS_NAMES: Dict[int, str] = {}
-if CLASSES_PATH.exists():
-    with open(CLASSES_PATH, "r", encoding="utf-8") as f:
-        CLASS_NAMES = {i: line.strip() for i, line in enumerate(f) if line.strip()}
+# Las clases se toman exclusivamente de los metadatos embebidos en best.pt
+CLASS_NAMES: Dict[int, str] = {
+    int(k): str(v) for k, v in (getattr(model, "names", {}) or {}).items()
+}

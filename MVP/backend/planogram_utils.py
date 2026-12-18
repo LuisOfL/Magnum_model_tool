@@ -23,8 +23,47 @@ FAMILIA_COLORS_BGR: Dict[str, Tuple[int, int, int]] = {
     "PALETA": (60, 155, 85),       # Verde bosque
     "CORNETTO": (50, 130, 220),    # Naranja cálido
     "BOTE": (150, 65, 160),        # Ciruela
+    "SOLERO": (22, 184, 116),      # Verde lima
+    "FRUTTARE": (0, 184, 230),     # Amarillo mango
+    "KIDS": (108, 51, 214),        # Rosa / magenta
     "SIN_ASIGNAR": (140, 135, 125),
     "OTRO": (110, 110, 110),
+}
+
+# Mapa explícito de clases YOLO (best.pt) -> (conjunto_macro_planograma, subconjunto_opcional)
+SKU_EXACTO_A_CONJUNTO: Dict[str, Tuple[str, Optional[str]]] = {
+    "HOLANDA CHEMISSE PINA COCO 30X65ML": ("PALETA", None),
+    "HOLANDA CHOCO CREM CHOCOLATE 30X78ML": ("PALETA", None),
+    "HOLANDA CHOCO CREM FRESA 30X78ML": ("PALETA", None),
+    "HOLANDA CONEJO PALETA 25X70ML": ("PALETA", "KIDS"),
+    "HOLANDA FLAMIN HOT MPK 8X4X65ML": ("PALETA", "KIDS"),
+    "HOLANDA HEL MORDISKO CAFE 24X105ML": ("MORDISKO", None),
+    "HOLANDA HEL MORDISKO CLAS VAIN 24X105ML": ("MORDISKO", None),
+    "HOLANDA HELADO MORDISKO CAJETA 24X105ML": ("MORDISKO", None),
+    "HOLANDA MAGNUM ALMENDRAS 25X90ML": ("MAGNUM", None),
+    "HOLANDA MAGNUM AVELLANAS CARAM 25X90ML": ("MAGNUM", None),
+    "HOLANDA MAGNUM BLANCO ALMENDRAS 25X90ML": ("MAGNUM", None),
+    "HOLANDA MAGNUM CH COOKIE REMIX 25X85ML": ("MAGNUM", None),
+    "HOLANDA MAGNUM CHOC PRALINE": ("MAGNUM", None),
+    "HOLANDA MAGNUM CLASICA 25X90ML": ("MAGNUM", None),
+    "HOLANDA MAGNUM DOUBLE RASPBERRY 25X93ML": ("MAGNUM", None),
+    "HOLANDA MAGNUM EUPHORIA CAFE VAI 25X90ML": ("MAGNUM", None),
+    "HOLANDA MORDISKO HEL CHOCOAVELL 24X105ML": ("MORDISKO", None),
+    "HOLANDA MORDISKO HEL OREO MPK 16X8X105ML": ("MORDISKO", None),
+    "HOLANDA PLTA TWISTER CH 24X70ML": ("PALETA", "KIDS"),
+    "HOLANDA SOLERO FRESA 30X65ML": ("PALETA", "SOLERO"),
+    "HOLANDA SOLERO LIMON CITRUS MPK 8X4X65ML": ("PALETA", "SOLERO"),
+    "HOLANDA SOLERO MOUSSE LIMON 25X75ML": ("PALETA", "SOLERO"),
+    "HOLANDA SOLERO P FRUTOS ROJOS 25X94ML": ("PALETA", "SOLERO"),
+    "KOLORIX SORPRESA": ("PALETA", "KIDS"),
+    "Oreo Mordizco": ("MORDISKO", None),
+    "Magnum clasica": ("MAGNUM", None),
+    "Cornetto": ("CORNETTO", None),
+    "Bote / Pint": ("BOTE", None),
+}
+
+_SKU_EXACTO_NORM: Dict[str, Tuple[str, Optional[str]]] = {
+    k.strip().upper(): v for k, v in SKU_EXACTO_A_CONJUNTO.items()
 }
 
 COLOR_OK_BGR = (68, 155, 45)       # Verde
@@ -35,20 +74,55 @@ COLOR_INFO_BGR = (165, 125, 60)    # Azul grisáceo (plantilla sin familia asign
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 
 
-def clasificar_familia_sku(sku: str) -> str:
-    """Mapea un nombre de SKU detallado a una de las 5 familias macro (o OTRO)."""
-    s = (sku or "").lower()
+def resolver_conjunto_planograma(sku: str) -> Tuple[str, Optional[str]]:
+    """
+    Devuelve (conjunto_macro, subconjunto_opcional) para cualquier SKU de YOLO o texto de planograma.
+    Ejemplo: 'HOLANDA SOLERO FRESA 30X65ML' -> ('PALETA', 'SOLERO').
+    Así coincide tanto con zonas 'PALETA' como con zonas específicas 'SOLERO'.
+    """
+    raw = (sku or "").strip()
+    exact = _SKU_EXACTO_NORM.get(raw.upper())
+    if exact is not None:
+        return exact
+
+    s = raw.lower()
     if "magnum" in s:
-        return "MAGNUM"
-    if "mordisko" in s or "mordizco" in s or ("oreo" in s and "cornetto" not in s and "bote" not in s and "pint" not in s):
-        return "MORDISKO"
+        return "MAGNUM", None
     if "cornetto" in s or "corneto" in s or "cono" in s:
-        return "CORNETTO"
+        return "CORNETTO", None
+    if "mordisko" in s or "mordizco" in s or "eskibon" in s or (
+        "oreo" in s and "cornetto" not in s and "bote" not in s and "pint" not in s
+    ):
+        return "MORDISKO", None
     if "bote" in s or "pint" in s or "litro" in s or "viennetta" in s or "tapa" in s:
-        return "BOTE"
-    if any(k in s for k in ("paleta", "plta", "solero", "twister", "choco crem", "chemisse", "conejo", "flamin", "kolorix")):
-        return "PALETA"
-    return "OTRO"
+        return "BOTE", None
+    if "solero" in s:
+        return "PALETA", "SOLERO"
+    if "fruttare" in s:
+        return "PALETA", "FRUTTARE"
+    if "kids" in s or any(k in s for k in ("kolorix", "twister", "conejo", "flamin", "mini")):
+        return "PALETA", "KIDS"
+    if any(k in s for k in (
+        "paleta", "plta", "choco crem", "chemisse", "tablito", "chicabon", "brigadeiro", "frutilly",
+    )):
+        return "PALETA", None
+    return "OTRO", None
+
+
+def clasificar_familia_sku(sku: str) -> str:
+    """Mapea un nombre de SKU detallado a su conjunto principal del planograma."""
+    familia, _ = resolver_conjunto_planograma(sku)
+    return familia
+
+
+def coincide_conjunto_planograma(prod: Dict, familia_esperada: str) -> bool:
+    """Evalúa si una detección YOLO pertenece al conjunto esperado por una zona del planograma."""
+    esp = (familia_esperada or "OTRO").upper().strip()
+    fam = (prod.get("familia") or clasificar_familia_sku(prod.get("nombre", ""))).upper().strip()
+    sub = prod.get("subfamilia")
+    if sub is None and prod.get("nombre"):
+        _, sub = resolver_conjunto_planograma(prod["nombre"])
+    return fam == esp or (sub is not None and sub.upper().strip() == esp)
 
 
 def _sanitizar_serie(numero_serie: str) -> str:
@@ -68,12 +142,16 @@ def calcular_marco_congelador(
     alto: int,
 ) -> Tuple[float, float, float, float]:
     """
-    Normaliza exclusivamente al bounding box de los productos detectados [x_min, y_min, x_max, y_max]
-    para que la comparativa entre foto de referencia y foto de auditoría no se desplace por
-    barrotes/rejillas vacías o bordes del congelador.
+    Calcula el marco real del congelador combinando las rejillas segmentadas y los productos
+    detectados [x_min, y_min, x_max, y_max], evitando que el mapa del planograma se encoja
+    cuando una canastilla contiene productos aún no detectados o huecos.
     """
     xs: List[float] = []
     ys: List[float] = []
+
+    for r in rejillas:
+        xs.extend([float(r["x1"]), float(r["x2"])])
+        ys.extend([float(r["y1"]), float(r["y2"])])
 
     for p in productos:
         xs.extend([float(p["x1"]), float(p["x2"])])
@@ -685,13 +763,15 @@ def _emparejar_zonas(zonas_rot: List[Dict], prods_norm: List[Dict]) -> Dict[int,
     return zona_a_prod
 
 
-def _es_planograma_bloques_macro(zonas: List[Dict]) -> bool:
-    """Detecta si el planograma está compuesto por bloques grandes de familia/canastilla (muchos productos por bloque)."""
+def _es_planograma_bloques_macro(zonas: List[Dict], modo_extraccion: str = "") -> bool:
+    """Detecta si el planograma está compuesto por bloques/sub-zonas de familia (muchos productos por zona)."""
     if not zonas:
         return False
+    if modo_extraccion in ("plantilla_rejillas", "editor_plantilla"):
+        return True
     areas = [max(0.0, (z["bbox_norm"][2] - z["bbox_norm"][0]) * (z["bbox_norm"][3] - z["bbox_norm"][1])) for z in zonas]
     area_prom = float(np.mean(areas))
-    return len(zonas) <= 12 or area_prom >= 0.065
+    return len(zonas) <= 12 or area_prom >= 0.018
 
 
 def _emparejar_muchos_a_uno(zonas_rot: List[Dict], prods_norm: List[Dict]) -> Dict[int, List[Dict]]:
@@ -718,23 +798,68 @@ def _emparejar_muchos_a_uno(zonas_rot: List[Dict], prods_norm: List[Dict]) -> Di
     return zona_a_prods
 
 
+def _alinear_zonas_a_rejillas(
+    zonas: List[Dict],
+    grid_ref: Dict,
+    grid_det: Dict,
+) -> List[Dict]:
+    """
+    Ajusta las coordenadas normalizadas de cada zona del planograma para que coincidan
+    con las posiciones reales de las rejillas detectadas en la foto auditada.
+    """
+    v_ref = sorted(grid_ref.get("v_dividers_norm", []))
+    h_ref = sorted(grid_ref.get("h_dividers_norm", []))
+    v_det = sorted(grid_det.get("v_dividers_norm", []))
+    h_det = sorted(grid_det.get("h_dividers_norm", []))
+
+    warp_x = len(v_ref) >= 1 and len(v_det) == len(v_ref)
+    warp_y = len(h_ref) >= 1 and len(h_det) == len(h_ref)
+    if not warp_x and not warp_y:
+        return zonas
+
+    ref_x_edges = [0.0, *v_ref, 1.0]
+    det_x_edges = [0.0, *v_det, 1.0]
+    ref_y_edges = [0.0, *h_ref, 1.0]
+    det_y_edges = [0.0, *h_det, 1.0]
+
+    alineadas: List[Dict] = []
+    for z in zonas:
+        x1, y1, x2, y2 = z["bbox_norm"]
+        if warp_x:
+            x1 = float(np.interp(x1, ref_x_edges, det_x_edges))
+            x2 = float(np.interp(x2, ref_x_edges, det_x_edges))
+        if warp_y:
+            y1 = float(np.interp(y1, ref_y_edges, det_y_edges))
+            y2 = float(np.interp(y2, ref_y_edges, det_y_edges))
+        alineadas.append({
+            **z,
+            "bbox_norm": [round(x1, 5), round(y1, 5), round(x2, 5), round(y2, 5)],
+            "cx_norm": round((x1 + x2) * 0.5, 5),
+            "cy_norm": round((y1 + y2) * 0.5, 5),
+        })
+    return alineadas
+
+
 def _seleccionar_mejor_orientacion(
     zonas_orig: List[Dict],
     prods_norm: List[Dict],
+    modo_extraccion: str = "",
+    bloquear_rotacion_0: bool = False,
 ) -> Tuple[int, List[Dict], Dict[int, Dict], bool, Dict[int, List[Dict]]]:
     """
-    Prueba las 4 rotaciones (0°, 90°, 180°, 270°) del mapa normalizado de referencia
-    y elige automáticamente la orientación que mejor alinea las coordenadas con la foto actual
-    (tanto para canastillas verticales como horizontales).
+    Prueba las rotaciones del mapa normalizado de referencia y elige la orientación
+    que mejor alinea las coordenadas con la foto actual. Si las rejillas ya coinciden
+    en 0°, evita rotaciones artificiales de 180°/90°.
     """
-    es_macro = _es_planograma_bloques_macro(zonas_orig)
+    es_macro = _es_planograma_bloques_macro(zonas_orig, modo_extraccion=modo_extraccion)
     mejor_ang = 0
     mejor_zonas = zonas_orig
     mejor_match: Dict[int, Dict] = {}
     mejor_macro_match: Dict[int, List[Dict]] = {}
     mejor_score = -1.0
 
-    for ang in (0, 90, 180, 270):
+    angulos = (0,) if bloquear_rotacion_0 else (0, 90, 180, 270)
+    for ang in angulos:
         zonas_rot = []
         for z in zonas_orig:
             nb = _rotar_bbox_norm(z["bbox_norm"], ang)
@@ -753,7 +878,7 @@ def _seleccionar_mejor_orientacion(
             )
             ok_fam = sum(
                 1 for zi, plist in m_macro.items() for p in plist
-                if p["familia"] == zonas_rot[zi]["familia_esperada"]
+                if coincide_conjunto_planograma(p, zonas_rot[zi]["familia_esperada"])
             )
             asignados = sum(len(plist) for plist in m_macro.values())
             score = ok_sku * 3.0 + ok_fam * 2.5 + asignados * 0.2 + (0.05 if ang == 0 else 0.0)
@@ -765,7 +890,7 @@ def _seleccionar_mejor_orientacion(
         else:
             match = _emparejar_zonas(zonas_rot, prods_norm)
             ok_sku = sum(1 for zi, p in match.items() if p["nombre"] == zonas_rot[zi]["sku_esperado"])
-            ok_fam = sum(1 for zi, p in match.items() if p["familia"] == zonas_rot[zi]["familia_esperada"])
+            ok_fam = sum(1 for zi, p in match.items() if coincide_conjunto_planograma(p, zonas_rot[zi]["familia_esperada"]))
             score = ok_sku * 3.0 + ok_fam * 2.0 + len(match) * 0.25 + (0.05 if ang == 0 else 0.0)
             if score > mejor_score:
                 mejor_score = score
@@ -796,23 +921,41 @@ def evaluar_planograma(
     fh = max(fy2 - fy1, 1.0)
 
     zonas_orig = planograma.get("zonas", [])
+    grid_ref = inferir_grid_de_planograma(planograma)
+    grid_det = (
+        (match_info or {}).get("rejillas_detectadas_grid")
+        or extraer_rejillas_grid_de_detecciones(rejillas, productos, ancho, alto)
+    )
+    zonas_alineadas = _alinear_zonas_a_rejillas(zonas_orig, grid_ref, grid_det)
+    rejillas_alinean_0 = (
+        len(grid_det.get("v_dividers_norm", [])) == len(grid_ref.get("v_dividers_norm", []))
+        and len(grid_det.get("h_dividers_norm", [])) == len(grid_ref.get("h_dividers_norm", []))
+        and (bool(grid_det.get("v_dividers_norm")) or bool(grid_det.get("h_dividers_norm")))
+    )
 
-    # Normalizar productos detectados al rango [0, 1] x [0, 1] de los propios productos
+    # Normalizar productos detectados al marco real del congelador [0, 1] x [0, 1]
     prods_norm = []
     for prod in productos:
         nx1 = float(np.clip((prod["x1"] - fx1) / fw, 0.0, 1.0))
         ny1 = float(np.clip((prod["y1"] - fy1) / fh, 0.0, 1.0))
         nx2 = float(np.clip((prod["x2"] - fx1) / fw, 0.0, 1.0))
         ny2 = float(np.clip((prod["y2"] - fy1) / fh, 0.0, 1.0))
+        fam_prod, sub_prod = resolver_conjunto_planograma(prod["nombre"])
         prods_norm.append({
             **prod,
             "bbox_norm": [nx1, ny1, nx2, ny2],
             "cx_norm": (nx1 + nx2) * 0.5,
             "cy_norm": (ny1 + ny2) * 0.5,
-            "familia": clasificar_familia_sku(prod["nombre"]),
+            "familia": prod.get("familia") or fam_prod,
+            "subfamilia": prod.get("subfamilia") if prod.get("subfamilia") is not None else sub_prod,
         })
 
-    angulo_alineado, zonas, zona_a_prod, es_macro, zona_a_prods_macro = _seleccionar_mejor_orientacion(zonas_orig, prods_norm)
+    angulo_alineado, zonas, zona_a_prod, es_macro, zona_a_prods_macro = _seleccionar_mejor_orientacion(
+        zonas_alineadas,
+        prods_norm,
+        modo_extraccion=planograma.get("modo_extraccion", ""),
+        bloquear_rotacion_0=rejillas_alinean_0,
+    )
     if es_macro:
         prods_asignados = {p["id_deteccion"] for plist in zona_a_prods_macro.values() for p in plist}
     else:
@@ -834,7 +977,7 @@ def evaluar_planograma(
             if fam_esp == "SIN_ASIGNAR":
                 col = COLOR_INFO_BGR
             else:
-                col = COLOR_OK_BGR if prod["familia"] == fam_esp else COLOR_BAD_BGR
+                col = COLOR_OK_BGR if coincide_conjunto_planograma(prod, fam_esp) else COLOR_BAD_BGR
             cv2.rectangle(ov_fam, (px1, py1), (px2, py2), col, -1)
 
     cv2.addWeighted(ov_fam, 0.22, vis_fam, 0.78, 0, vis_fam)
@@ -877,7 +1020,7 @@ def evaluar_planograma(
                 })
                 cv2.rectangle(vis_fam, (px1, py1), (px2, py2), COLOR_INFO_BGR, 2)
                 _dibujar_etiqueta(vis_fam, f"{z['id']} {prod['familia']}", px1, py1 + 18, COLOR_INFO_BGR)
-            elif prod["familia"] == fam_esp:
+            elif coincide_conjunto_planograma(prod, fam_esp):
                 ok_fam += 1
                 det_fam.append({
                     "zona": z["id"],

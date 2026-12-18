@@ -1908,6 +1908,8 @@
             const filtered = query
                 ? detalles.filter(d =>
                     String(d.sku || '').toLowerCase().includes(query) ||
+                    String(d.familia || '').toLowerCase().includes(query) ||
+                    String(d.subfamilia || '').toLowerCase().includes(query) ||
                     String(d.id_deteccion || '').toLowerCase().includes(query)
                 )
                 : detalles;
@@ -1923,10 +1925,13 @@
                 const faltantesClass = faltantes > 0 ? 'num missing-val' : 'num missing-zero';
                 const confPct = ((det.confianza || 0) * 100).toFixed(1) + '%';
 
+                const famLabel = det.subfamilia ? `${det.familia} · ${det.subfamilia}` : (det.familia || 'OTRO');
+                const famBadge = `<span class="badge-plan badge-info" style="margin-left:6px;">${escapeHtml(famLabel)}</span>`;
+
                 return `
                     <tr>
                         <td class="mono">${escapeHtml(det.id_deteccion || '-')}</td>
-                        <td class="sku-name">${escapeHtml(det.sku || 'Desconocido')}</td>
+                        <td class="sku-name">${escapeHtml(det.sku || 'Desconocido')}${famBadge}</td>
                         <td class="num"><span class="conf-badge">${confPct}</span></td>
                         <td class="num">${det.capacidad_maxima || 0}</td>
                         <td class="${faltantesClass}">${faltantes}</td>
@@ -1939,10 +1944,12 @@
         // CSV Export
         btnExportCsv.addEventListener('click', () => {
             if (!lastDetalles.length && !lastDetecciones.length) return;
-            const headers = ['ID_Deteccion', 'SKU', 'Confianza', 'Capacidad_Maxima', 'Faltantes', 'Stock_Estimado', 'Profundidad_SKU_Rejilla'];
+            const headers = ['ID_Deteccion', 'SKU', 'Conjunto_Planograma', 'Subconjunto', 'Confianza', 'Capacidad_Maxima', 'Faltantes', 'Stock_Estimado', 'Profundidad_SKU_Rejilla'];
             const rows = lastDetalles.map(d => [
                 d.id_deteccion || '',
                 `"${String(d.sku || '').replace(/"/g, '""')}"`,
+                d.familia || '',
+                d.subfamilia || '',
                 (d.confianza || 0).toFixed(3),
                 d.capacidad_maxima || 0,
                 d.faltantes_calculados || 0,
@@ -2086,9 +2093,10 @@
                         const stock = item.stock_estimado || 0;
                         const visibles = item.visibles || 0;
                         const pct = totalPiezas > 0 ? Math.round((stock / totalPiezas) * 100) : 0;
+                        const famTxt = item.subfamilia ? `${item.familia} · ${item.subfamilia}` : (item.familia || 'OTRO');
                         return `
                             <tr>
-                                <td class="sku-name">${escapeHtml(item.etiqueta || 'Desconocido')}</td>
+                                <td class="sku-name">${escapeHtml(item.etiqueta || 'Desconocido')} <span class="badge-plan badge-info" style="margin-left:6px;">${escapeHtml(famTxt)}</span></td>
                                 <td class="num">${visibles}</td>
                                 <td class="num stock-strong">${stock}</td>
                                 <td class="share-bar-cell">

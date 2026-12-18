@@ -14,6 +14,7 @@ from depth_utils import (
     extraer_profundidad_bbox,
     obtener_profundidad_rejilla_knn_pura,
 )
+from planogram_utils import resolver_conjunto_planograma
 
 JPEG_QUALITY = 90
 _JPEG_PARAMS = [int(cv2.IMWRITE_JPEG_QUALITY), JPEG_QUALITY]
@@ -61,6 +62,7 @@ def extraer_productos_yolo(
     for idx in range(len(ids_cls)):
         clase_id = int(ids_cls[idx])
         nombre = class_names.get(clase_id, model.names.get(clase_id, f"Clase_{clase_id}"))
+        familia, subfamilia = resolver_conjunto_planograma(nombre)
         x1, y1, x2, y2 = (
             float(xyxys[idx, 0]),
             float(xyxys[idx, 1]),
@@ -70,6 +72,8 @@ def extraer_productos_yolo(
         productos.append({
             "id_deteccion": f"{id_prefix}_{idx + 1}",
             "nombre": nombre,
+            "familia": familia,
+            "subfamilia": subfamilia,
             "x1": x1,
             "y1": y1,
             "x2": x2,
@@ -156,6 +160,9 @@ def estimar_inventario_productos(
 
     for prod in productos:
         nombre_sku = prod["nombre"]
+        fam_prod, sub_prod = resolver_conjunto_planograma(nombre_sku)
+        familia = prod.get("familia") or fam_prod
+        subfamilia = prod.get("subfamilia") if prod.get("subfamilia") is not None else sub_prod
         capacidad_max = resolver_capacidad(nombre_sku)
         paso_profundidad_cm = resolver_paso(nombre_sku)
 
@@ -184,6 +191,8 @@ def estimar_inventario_productos(
         detalle_detecciones.append({
             "id_deteccion": prod["id_deteccion"],
             "sku": nombre_sku,
+            "familia": familia,
+            "subfamilia": subfamilia,
             "confianza": round(prod["confianza"], 3),
             "profundidad_sku": round(profundidad_sku, 2) if profundidad_sku is not None else None,
             "profundidad_rejilla": round(profundidad_rejilla, 2) if profundidad_rejilla is not None else None,
@@ -199,6 +208,8 @@ def estimar_inventario_productos(
         if sku_entry is None:
             resumen_por_sku[nombre_sku] = {
                 "etiqueta": nombre_sku,
+                "familia": familia,
+                "subfamilia": subfamilia,
                 "visibles": 1,
                 "stock_estimado": inventario_estimado,
             }

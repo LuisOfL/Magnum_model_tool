@@ -5,7 +5,6 @@ BASE_DIR = Path(__file__).parent.resolve()
 
 MODEL_PATH = BASE_DIR / "best.pt"
 SEG_MODEL_PATH = BASE_DIR / "segmentation.pt"
-CLASSES_PATH = BASE_DIR / "classes.txt"
 
 # Configuraciones de capacidad dependiendo del número de serie
 REGLAS_CAPACIDAD_POR_SERIE: Dict[str, Dict[str, int]] = {

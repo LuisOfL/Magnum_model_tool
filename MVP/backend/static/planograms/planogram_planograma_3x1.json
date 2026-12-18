@@ -4,25 +4,26 @@
   "ancho_ref": 1608,
   "alto_ref": 1042,
   "marco_ref": [
-    24.2,
-    26.2,
-    1583.8,
-    1019.0
+    30.0,
+    31.4,
+    1578.0,
+    1015.8
   ],
   "grid": {
     "cols": 3,
     "rows": 1,
     "v_dividers_norm": [
-      0.33777,
-      0.66223
+      0.33594,
+      0.66345
     ],
     "h_dividers_norm": []
   },
-  "total_zonas": 3,
+  "total_zonas": 6,
   "familias": {
-    "MORDISKO": 1,
-    "BOTE": 1,
-    "CORNETTO": 1
+    "MAGNUM": 2,
+    "BOTE": 2,
+    "CORNETTO": 1,
+    "MORDISKO": 1
   },
   "tiene_familias": true,
   "zonas": [
@@ -31,51 +32,102 @@
       "fila": 0,
       "columna": 0,
       "bbox_norm": [
-        0.0,
-        0.0,
-        0.33777,
-        1.0
+        0.01486,
+        0.03049,
+        0.33269,
+        0.50203
       ],
-      "cx_norm": 0.16889,
-      "cy_norm": 0.5,
-      "sku_esperado": "MORDISKO",
-      "texto_esquema": "MORDISKO",
-      "familia_esperada": "MORDISKO",
-      "confianza_ref": 1.0
+      "cx_norm": 0.17377,
+      "cy_norm": 0.26626,
+      "sku_esperado": "MAGNUM",
+      "texto_esquema": "MAGNUM",
+      "familia_esperada": "MAGNUM",
+      "confianza_ref": 0.78
     },
     {
       "id": "Z02",
       "fila": 0,
-      "columna": 1,
+      "columna": 0,
       "bbox_norm": [
-        0.33777,
-        0.0,
-        0.66223,
-        1.0
+        0.01486,
+        0.03049,
+        0.50065,
+        0.98069
       ],
-      "cx_norm": 0.5,
-      "cy_norm": 0.5,
+      "cx_norm": 0.25775,
+      "cy_norm": 0.50559,
       "sku_esperado": "BOTE",
       "texto_esquema": "BOTE",
       "familia_esperada": "BOTE",
-      "confianza_ref": 1.0
+      "confianza_ref": 0.799
     },
     {
       "id": "Z03",
       "fila": 0,
-      "columna": 2,
+      "columna": 0,
       "bbox_norm": [
-        0.66223,
-        0.0,
-        1.0,
-        1.0
+        0.01486,
+        0.50203,
+        0.49612,
+        0.98069
       ],
-      "cx_norm": 0.83112,
-      "cy_norm": 0.5,
+      "cx_norm": 0.25549,
+      "cy_norm": 0.74136,
+      "sku_esperado": "BOTE",
+      "texto_esquema": "BOTE",
+      "familia_esperada": "BOTE",
+      "confianza_ref": 0.691
+    },
+    {
+      "id": "Z04",
+      "fila": 0,
+      "columna": 1,
+      "bbox_norm": [
+        0.5,
+        0.03049,
+        0.66344,
+        0.98069
+      ],
+      "cx_norm": 0.58172,
+      "cy_norm": 0.50559,
       "sku_esperado": "CORNETTO",
       "texto_esquema": "CORNETTO",
       "familia_esperada": "CORNETTO",
-      "confianza_ref": 1.0
+      "confianza_ref": 0.884
+    },
+    {
+      "id": "Z05",
+      "fila": 0,
+      "columna": 2,
+      "bbox_norm": [
+        0.66344,
+        0.03049,
+        0.82687,
+        0.98069
+      ],
+      "cx_norm": 0.74516,
+      "cy_norm": 0.50559,
+      "sku_esperado": "MAGNUM",
+      "texto_esquema": "MAGNUM",
+      "familia_esperada": "MAGNUM",
+      "confianza_ref": 0.797
+    },
+    {
+      "id": "Z06",
+      "fila": 0,
+      "columna": 2,
+      "bbox_norm": [
+        0.82623,
+        0.03049,
+        0.98708,
+        0.98069
+      ],
+      "cx_norm": 0.90665,
+      "cy_norm": 0.50559,
+      "sku_esperado": "MORDISKO",
+      "texto_esquema": "MORDISKO",
+      "familia_esperada": "MORDISKO",
+      "confianza_ref": 0.834
     }
   ],
   "archivo_referencia": "planograma_3x1.png",

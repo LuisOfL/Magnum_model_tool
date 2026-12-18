@@ -16,14 +16,14 @@ from rapidocr_onnxruntime import RapidOCR
 _OCR_ENGINE: Optional[RapidOCR] = None
 
 # Palabras de la carcasa del congelador que NO son productos
-_IGNORE_TOKENS = {"MOTOR", "FREEZER", "CONGELADOR", "TAPA", "FRENTE", "PORTA"}
+_IGNORE_TOKENS = {"MOTOR", "MOTOK", "MOT0R", "FREEZER", "CONGELADOR", "TAPA", "FRENTE", "PORTA"}
 
 # Palabras que indican inicio/marca de producto (ayudan a unir líneas secundarias como sabor)
 _BRAND_PREFIXES = (
     "MAGNUM", "FRUTTARE", "CORNETTO", "CORNETO", "TABLITO", "CHICABON",
     "MINI", "ESKIBON", "BRIGADEIRO", "FRUTILLY", "MORDISKO", "MORDIZCO",
     "SOLERO", "TWISTER", "CHOCO", "CHEMISSE", "CONEJO", "FLAMIN", "KOLORIX",
-    "OREO", "VIENNETTA", "BOTE", "PINT",
+    "OREO", "VIENNETTA", "BOTE", "PINT", "PALETA", "KIDS",
 )
 
 # Equivalencias opcionales de nombres de planograma (ES/PT) -> SKU del modelo best.pt
@@ -100,9 +100,15 @@ def clasificar_familia_esquematico(texto_o_sku: str) -> str:
         return "MORDISKO"
     if any(k in s for k in ("bote", "pint", "litro", "viennetta", "tapa")):
         return "BOTE"
+    if "solero" in s:
+        return "SOLERO"
+    if "fruttare" in s:
+        return "FRUTTARE"
+    if "kids" in s:
+        return "KIDS"
     if any(k in s for k in (
-        "paleta", "plta", "solero", "twister", "choco crem", "chemisse",
-        "conejo", "flamin", "kolorix", "fruttare", "tablito", "chicabon",
+        "paleta", "plta", "twister", "choco crem", "chemisse",
+        "conejo", "flamin", "kolorix", "tablito", "chicabon",
         "brigadeiro", "frutilly", "mini",
     )):
         return "PALETA"
@@ -247,13 +253,22 @@ def _agrupar_lineas_de_producto(tokens: List[Dict], img_lab: np.ndarray) -> List
     return grupos
 
 
-def _expandir_bloques_a_celdas(grupos: List[Dict], img_lab: np.ndarray, fx1: float, fy1: float, fx2: float, fy2: float) -> List[Dict]:
+def _expandir_bloques_a_celdas(
+    grupos: List[Dict],
+    img_lab: np.ndarray,
+    fx1: float,
+    fy1: float,
+    fx2: float,
+    fy2: float,
+    permitir_bloques_amplios: bool = False,
+) -> List[Dict]:
     """
     Expande cada caja de texto agrupada hasta los bordes reales de su bloque de color
     (o hasta la mitad de la distancia con el producto vecino en esa dirección),
     produciendo cajas limpias y sin huecos artificiales.
     """
     h, w = img_lab.shape[:2]
+    bridge_px = max(16, int(max(w, h) * 0.016))
     expandidos = []
 
     for i, g in enumerate(grupos):
@@ -294,7 +309,49 @@ def _expandir_bloques_a_celdas(grupos: List[Dict], img_lab: np.ndarray, fx1: flo
                     if mid < lim_bottom and mid >= y2 - 2:
                         lim_bottom = mid
 
-        # Acotar expansión máxima para bloques en bordes vacíos
+        # En bloques planos de plantilla/editor, usar máscara 2D de color dentro de [lim_left..lim_right, lim_top..lim_bottom]
+        # para recuperar el rectángulo exacto incluso si una rejilla física cruza por el centro del bloque.
+        bg = g["bg_lab"]
+        if permitir_bloques_amplios:
+            rx1 = max(0, int(np.floor(lim_left)))
+            ry1 = max(0, int(np.floor(lim_top)))
+            rx2 = min(w, int(np.ceil(lim_right)))
+            ry2 = min(h, int(np.ceil(lim_bottom)))
+            if rx2 > rx1 + 4 and ry2 > ry1 + 4:
+                roi = img_lab[ry1:ry2, rx1:rx2].astype(np.float32)
+                dist = np.linalg.norm(roi - bg.reshape(1, 1, 3), axis=2)
+                es_blanco = (roi[:, :, 0] > 235.0) & (np.abs(roi[:, :, 1] - 128.0) < 6.0) & (np.abs(roi[:, :, 2] - 128.0) < 6.0)
+                mask = ((dist <= 32.0) & (~es_blanco)).astype(np.uint8) * 255
+
+                # Marcar la propia caja de texto para que las letras no dividan el bloque
+                tx1_r = max(0, int(x1) - rx1)
+                ty1_r = max(0, int(y1) - ry1)
+                tx2_r = min(rx2 - rx1, int(np.ceil(x2)) - rx1)
+                ty2_r = min(ry2 - ry1, int(np.ceil(y2)) - ry1)
+                mask[ty1_r:ty2_r, tx1_r:tx2_r] = 255
+
+                # Cerrar huecos delgados de rejillas físicas que cruzan un bloque multi-espacio
+                mask_closed = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (bridge_px, 1)))
+                mask_closed = cv2.morphologyEx(mask_closed, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (1, bridge_px)))
+
+                num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(mask_closed, connectivity=8)
+                cy_r = int(np.clip(cy - ry1, 0, ry2 - ry1 - 1))
+                cx_r = int(np.clip(cx - rx1, 0, rx2 - rx1 - 1))
+                lbl = int(labels[cy_r, cx_r])
+                if lbl > 0:
+                    bx = int(stats[lbl, cv2.CC_STAT_LEFT])
+                    by = int(stats[lbl, cv2.CC_STAT_TOP])
+                    bw_c = int(stats[lbl, cv2.CC_STAT_WIDTH])
+                    bh_c = int(stats[lbl, cv2.CC_STAT_HEIGHT])
+                    expandidos.append({
+                        **g,
+                        "x1": float(min(x1, rx1 + bx)),
+                        "y1": float(min(y1, ry1 + by)),
+                        "x2": float(max(x2, rx1 + bx + bw_c)),
+                        "y2": float(max(y2, ry1 + by + bh_c)),
+                    })
+                    continue
+
         max_pad_x = bw * (1.2 if not g["vertical"] else 1.1)
         max_pad_y = bh * (1.1 if not g["vertical"] else 1.2)
         ex1 = max(lim_left, x1 - max_pad_x)
@@ -303,7 +360,6 @@ def _expandir_bloques_a_celdas(grupos: List[Dict], img_lab: np.ndarray, fx1: flo
         ey2 = min(lim_bottom, y2 + max_pad_y)
 
         # Recortar también donde el color cambia drásticamente (borde blanco/gris del congelador)
-        bg = g["bg_lab"]
         cy_i = int(np.clip(cy, 0, h - 1))
         cx_i = int(np.clip(cx, 0, w - 1))
 
@@ -312,7 +368,6 @@ def _expandir_bloques_a_celdas(grupos: List[Dict], img_lab: np.ndarray, fx1: flo
             last_ok = start
             for pos in range(start, end, step):
                 pix = img_lab[cy_i, pos].astype(np.float32) if axis == 0 else img_lab[pos, cx_i].astype(np.float32)
-                # Detenerse en bordes grises/blancos claros de la carcasa del congelador
                 if pix[0] > 235 and abs(pix[1] - 128) < 6 and abs(pix[2] - 128) < 6:
                     break
                 if float(np.linalg.norm(pix - bg)) <= 36.0:
@@ -384,10 +439,13 @@ def _detectar_marco_y_rejillas(img_bgr: np.ndarray) -> Optional[Dict]:
     comb_h = cv2.bitwise_or(gray_lines, edge_h)
 
     # Apertura morfológica para aislar SOLO líneas largas que cruzan buena parte de la imagen
-    kv_len = max(25, int(h * 0.25))
-    kh_len = max(25, int(w * 0.25))
+    kv_len = max(20, int(h * 0.16))
+    kh_len = max(20, int(w * 0.16))
     vert_mask = cv2.morphologyEx(comb_v, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (1, kv_len)))
     horiz_mask = cv2.morphologyEx(comb_h, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (kh_len, 1)))
+    # Máscara estricta solo de rejillas grises (evita confundir bordes entre sub-zonas de color con rejillas físicas)
+    gray_vert_mask = cv2.morphologyEx(gray_lines, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (1, kv_len)))
+    gray_horiz_mask = cv2.morphologyEx(gray_lines, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (kh_len, 1)))
 
     # Proyecciones: fracción de píxeles activos a lo largo del eje
     prof_v = np.mean(vert_mask > 0, axis=0)
@@ -425,7 +483,9 @@ def _detectar_marco_y_rejillas(img_bgr: np.ndarray) -> Optional[Dict]:
         return left, right, internas
 
     # Primero refinamos el marco usando solo las líneas que se cruzan dentro del área principal
-    fx1, fx2, v_inner = _detectar_marco_interior_proyeccion(vert_mask, horiz_mask, cand_v, cand_h, w, h, _filtrar_doble_borde)
+    fx1, fx2, v_inner = _detectar_marco_interior_proyeccion(
+        vert_mask, horiz_mask, gray_vert_mask, gray_horiz_mask, cand_v, cand_h, w, h, _filtrar_doble_borde
+    )
     if fx1 is None:
         return None
 
@@ -456,6 +516,8 @@ def _detectar_marco_y_rejillas(img_bgr: np.ndarray) -> Optional[Dict]:
 def _detectar_marco_interior_proyeccion(
     vert_mask: np.ndarray,
     horiz_mask: np.ndarray,
+    gray_vert_mask: np.ndarray,
+    gray_horiz_mask: np.ndarray,
     cand_v: List[float],
     cand_h: List[float],
     w: int,
@@ -469,20 +531,31 @@ def _detectar_marco_interior_proyeccion(
         return None, None, None
 
     # Re-evaluar líneas internas exclusivamente dentro del recorte [fx1:fx2, fy1:fy2]
-    # para eliminar artefactos externos (como la barra MOTOR o el borde de la captura)
+    # Priorizamos líneas grises reales (rejillas físicas) para que los bordes de sub-zonas de color
+    # no se confundan con divisores de canastilla.
     rx1, rx2 = max(0, int(round(fx1))), min(w, int(round(fx2)))
     ry1, ry2 = max(0, int(round(fy1))), min(h, int(round(fy2)))
     sub_v = vert_mask[ry1:ry2, rx1:rx2]
     sub_h = horiz_mask[ry1:ry2, rx1:rx2]
+    sub_gv = gray_vert_mask[ry1:ry2, rx1:rx2]
+    sub_gh = gray_horiz_mask[ry1:ry2, rx1:rx2]
     if sub_v.size == 0 or sub_h.size == 0:
         return (fx1, fy1), (fx2, fy2), (v_inner, h_inner)
-
-    sub_prof_v = np.mean(sub_v > 0, axis=0)
-    sub_prof_h = np.mean(sub_h > 0, axis=1)
 
     sub_w = float(rx2 - rx1)
     sub_h_f = float(ry2 - ry1)
 
+    g_peaks_v = _agrupar_picos_1d(np.mean(sub_gv > 0, axis=0), threshold=0.45, min_gap=max(10, sub_w * 0.04))
+    g_peaks_h = _agrupar_picos_1d(np.mean(sub_gh > 0, axis=1), threshold=0.45, min_gap=max(10, sub_h_f * 0.04))
+    gv_clean = [rx1 + p for p in g_peaks_v if sub_w * 0.08 < p < sub_w * 0.92]
+    gh_clean = [ry1 + p for p in g_peaks_h if sub_h_f * 0.08 < p < sub_h_f * 0.92]
+
+    if gv_clean or gh_clean:
+        return (fx1, fy1), (fx2, fy2), (gv_clean, gh_clean)
+
+    # Respaldo: si la plantilla no usa líneas grises (ej. bocetos de color), usar máscara combinada
+    sub_prof_v = np.mean(sub_v > 0, axis=0)
+    sub_prof_h = np.mean(sub_h > 0, axis=1)
     peaks_v = _agrupar_picos_1d(sub_prof_v, threshold=0.55, min_gap=max(10, sub_w * 0.04))
     peaks_h = _agrupar_picos_1d(sub_prof_h, threshold=0.55, min_gap=max(10, sub_h_f * 0.04))
 
@@ -528,30 +601,112 @@ def extraer_planograma_por_rejillas(
     x_edges = [0.0, *v_norm, 1.0]
     y_edges = [0.0, *h_norm, 1.0]
 
-    # Leer OCR opcional dentro de cada celda para capturar familias (si la plantilla ya tiene texto)
-    textos_por_celda: Dict[Tuple[int, int], List[str]] = {}
+    # Leer OCR dentro del marco interior para detectar bloques pintados (incluyendo sub-zonas detalladas)
+    tokens_ocr: List[Dict] = []
+    crop = img_bgr[max(0, int(fy1)):min(alto, int(fy2)), max(0, int(fx1)):min(ancho, int(fx2))]
+    cw_crop = max(crop.shape[1], 1) if crop.size > 0 else 1
+    ch_crop = max(crop.shape[0], 1) if crop.size > 0 else 1
+    crop_lab = cv2.cvtColor(crop, cv2.COLOR_BGR2LAB) if crop.size > 0 else None
+
     try:
-        ocr = _get_ocr()
-        crop = img_bgr[max(0, int(fy1)):min(alto, int(fy2)), max(0, int(fx1)):min(ancho, int(fx2))]
-        if crop.size > 0:
+        if crop.size > 0 and crop_lab is not None:
+            ocr = _get_ocr()
             res, _ = ocr(crop)
             if res:
-                cw_crop, ch_crop = max(crop.shape[1], 1), max(crop.shape[0], 1)
                 for box, txt, sc in res:
-                    if float(sc) < 0.50:
+                    conf = float(sc)
+                    if conf < 0.50:
                         continue
                     limpio = _normalizar_token_ocr(txt)
                     if not limpio or limpio in _IGNORE_TOKENS or _es_solo_numero_celda(limpio):
                         continue
                     pts = np.array(box, dtype=np.float32)
-                    ncx = float(pts[:, 0].mean()) / cw_crop
-                    ncy = float(pts[:, 1].mean()) / ch_crop
-                    col_idx = min(cols - 1, max(0, next((i for i in range(cols) if x_edges[i] <= ncx <= x_edges[i + 1]), cols - 1)))
-                    row_idx = min(rows - 1, max(0, next((i for i in range(rows) if y_edges[i] <= ncy <= y_edges[i + 1]), rows - 1)))
-                    textos_por_celda.setdefault((row_idx, col_idx), []).append(limpio)
+                    tx1, ty1 = float(pts[:, 0].min()), float(pts[:, 1].min())
+                    tx2, ty2 = float(pts[:, 0].max()), float(pts[:, 1].max())
+                    if (tx2 - tx1) < 5 or (ty2 - ty1) < 5:
+                        continue
+                    vertical = (ty2 - ty1) > (tx2 - tx1) * 1.35
+                    bg_lab = _color_fondo_local(crop_lab, int(tx1), int(ty1), int(tx2), int(ty2))
+                    tokens_ocr.append({
+                        "text": limpio,
+                        "x1": tx1, "y1": ty1, "x2": tx2, "y2": ty2,
+                        "vertical": vertical,
+                        "bg_lab": bg_lab,
+                        "conf": conf,
+                    })
     except Exception:
         pass
 
+    # Si hay bloques pintados con texto, extraer cada zona/sub-zona con su geometría exacta
+    # preservando al mismo tiempo la cuadrícula física de rejillas (grid).
+    if tokens_ocr and crop_lab is not None:
+        grupos = _agrupar_lineas_de_producto(tokens_ocr, crop_lab)
+        bloques = _expandir_bloques_a_celdas(
+            grupos, crop_lab, 0.0, 0.0, float(cw_crop), float(ch_crop),
+            permitir_bloques_amplios=True,
+        )
+
+        # Asignar a cada bloque su celda física de rejilla (fila, columna) y ordenar en lectura natural
+        bloques_norm = []
+        for b in bloques:
+            nx1 = float(np.clip(b["x1"] / cw_crop, 0.0, 1.0))
+            ny1 = float(np.clip(b["y1"] / ch_crop, 0.0, 1.0))
+            nx2 = float(np.clip(b["x2"] / cw_crop, 0.0, 1.0))
+            ny2 = float(np.clip(b["y2"] / ch_crop, 0.0, 1.0))
+            ncx = (nx1 + nx2) * 0.5
+            ncy = (ny1 + ny2) * 0.5
+            col_idx = min(cols - 1, max(0, next((i for i in range(cols) if x_edges[i] <= ncx <= x_edges[i + 1]), cols - 1)))
+            row_idx = min(rows - 1, max(0, next((i for i in range(rows) if y_edges[i] <= ncy <= y_edges[i + 1]), rows - 1)))
+            bloques_norm.append({
+                "fila": row_idx,
+                "columna": col_idx,
+                "nx1": nx1, "ny1": ny1, "nx2": nx2, "ny2": ny2,
+                "ncx": ncx, "ncy": ncy,
+                "text": b["text"],
+                "conf": b["conf"],
+            })
+
+        bloques_norm.sort(key=lambda b: (b["fila"], b["columna"], round(b["ny1"], 2), round(b["nx1"], 2)))
+
+        zonas = []
+        conteo_familias: Dict[str, int] = {}
+        for idx, b in enumerate(bloques_norm, start=1):
+            texto = b["text"]
+            sku = mapear_texto_a_sku(texto)
+            familia = clasificar_familia_esquematico(texto + " " + sku)
+            conteo_familias[familia] = conteo_familias.get(familia, 0) + 1
+            zonas.append({
+                "id": f"Z{idx:02d}",
+                "fila": b["fila"],
+                "columna": b["columna"],
+                "bbox_norm": [round(b["nx1"], 5), round(b["ny1"], 5), round(b["nx2"], 5), round(b["ny2"], 5)],
+                "cx_norm": round(b["ncx"], 5),
+                "cy_norm": round(b["ncy"], 5),
+                "sku_esperado": sku,
+                "texto_esquema": texto,
+                "familia_esperada": familia,
+                "confianza_ref": round(float(b["conf"]), 3),
+            })
+
+        return {
+            "numero_serie": numero_serie or f"PLANTILLA_{cols}x{rows}",
+            "modo_extraccion": "plantilla_rejillas",
+            "ancho_ref": ancho,
+            "alto_ref": alto,
+            "marco_ref": geometria["marco_ref"],
+            "grid": {
+                "cols": cols,
+                "rows": rows,
+                "v_dividers_norm": v_norm,
+                "h_dividers_norm": h_norm,
+            },
+            "total_zonas": len(zonas),
+            "familias": conteo_familias,
+            "tiene_familias": True,
+            "zonas": zonas,
+        }
+
+    # Plantilla vacía (sin texto OCR): conservar todas las celdas físicas de rejillas como SIN_ASIGNAR
     zonas = []
     conteo_familias: Dict[str, int] = {}
     idx = 1
@@ -559,14 +714,8 @@ def extraer_planograma_por_rejillas(
         for c in range(cols):
             nx1, nx2 = x_edges[c], x_edges[c + 1]
             ny1, ny2 = y_edges[r], y_edges[r + 1]
-            tokens = textos_por_celda.get((r, c), [])
-            texto = " ".join(tokens).strip()
-            if texto:
-                sku = mapear_texto_a_sku(texto)
-                familia = clasificar_familia_esquematico(texto + " " + sku)
-            else:
-                sku = f"ESPACIO_{idx:02d}"
-                familia = "SIN_ASIGNAR"
+            sku = f"ESPACIO_{idx:02d}"
+            familia = "SIN_ASIGNAR"
             conteo_familias[familia] = conteo_familias.get(familia, 0) + 1
 
             zonas.append({
@@ -577,7 +726,7 @@ def extraer_planograma_por_rejillas(
                 "cx_norm": round((nx1 + nx2) * 0.5, 5),
                 "cy_norm": round((ny1 + ny2) * 0.5, 5),
                 "sku_esperado": sku,
-                "texto_esquema": texto,
+                "texto_esquema": "",
                 "familia_esperada": familia,
                 "confianza_ref": 1.0,
             })
